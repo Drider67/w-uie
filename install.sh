@@ -1749,7 +1749,9 @@ release_asset_url() {
 
   local urls
   urls="$(printf '%s' "$json"     | grep -o '"browser_download_url": *"[^"]*"'     | sed 's/.*"browser_download_url": *"//; s/"$//')"
-  ASSET_URL="$(grep -E "linux[-_]${ARCH}$" <<<"$urls" | head -1)"
+  # A release may publish the build compressed to save bandwidth; the
+  # installer unpacks a .gz asset after verifying its checksum.
+  ASSET_URL="$(grep -E "linux[-_]${ARCH}(\.gz)?$" <<<"$urls" | head -1)"
   SUMS_URL="$(grep -E '/SHA256SUMS$' <<<"$urls" | head -1)"
   [[ -n "$ASSET_URL" ]]
 }
@@ -3195,8 +3197,14 @@ install_binary() {
       info "downloading $ASSET_URL"
       fetch_whole "$ASSET_URL" /tmp/wui.new || die "download failed"
       verify_download /tmp/wui.new "${ASSET_URL##*/}"
-      install -m 0755 /tmp/wui.new "$BIN_PATH"
-      rm -f /tmp/wui.new
+      if [[ "$ASSET_URL" == *.gz ]]; then
+        gzip -dc /tmp/wui.new > "$BIN_PATH" || die "could not unpack the downloaded build"
+        rm -f /tmp/wui.new
+      else
+        install -m 0755 /tmp/wui.new "$BIN_PATH"
+        rm -f /tmp/wui.new
+      fi
+      chmod 0755 "$BIN_PATH"
       ok "installed from the latest release"
     else
       info "no published build for $ARCH; building from source instead"

@@ -53,7 +53,9 @@ resolve_release() {
   json="$(curl -fsSL --max-time 20 "$api" 2>/dev/null)" || return 1
   urls="$(printf '%s' "$json" | grep -o '"browser_download_url": *"[^"]*"' | sed 's/.*"browser_download_url": *"//; s/"$//')"
   RELEASE_TAG="$(printf '%s' "$json" | grep -o '"tag_name": *"[^"]*"' | head -1 | sed 's/.*"tag_name": *"//; s/"$//')"
-  ASSET_URL="$(grep -E "linux[-_]${ARCH}$" <<<"$urls" | head -1)"
+  # A release may publish the build compressed; update.sh unpacks a .gz asset
+  # after verifying its checksum.
+  ASSET_URL="$(grep -E "linux[-_]${ARCH}(\.gz)?$" <<<"$urls" | head -1)"
   SIG_URL="$(grep -E "linux[-_]${ARCH}\.sig$" <<<"$urls" | head -1)"
   # shellcheck disable=SC2034 # read by verify_download, from install.sh
   SUMS_URL="$(grep -E '/SHA256SUMS$' <<<"$urls" | head -1)"
@@ -69,8 +71,13 @@ info "available: $RELEASE_TAG"
 step "Downloading W-UI $RELEASE_TAG"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp" "$lib"' EXIT
-curl -fsSL --retry 4 --retry-all-errors --retry-delay 3 "$ASSET_URL" -o "$tmp/wui" || die "download failed"
-verify_download "$tmp/wui" "${ASSET_URL##*/}"
+curl -fsSL --retry 4 --retry-all-errors --retry-delay 3 "$ASSET_URL" -o "$tmp/wui.dl" || die "download failed"
+verify_download "$tmp/wui.dl" "${ASSET_URL##*/}"
+if [[ "$ASSET_URL" == *.gz ]]; then
+  gzip -dc "$tmp/wui.dl" > "$tmp/wui" || die "could not unpack the downloaded build"
+else
+  mv -f "$tmp/wui.dl" "$tmp/wui"
+fi
 # The signature, checked with the key baked into the panel already installed.
 # A build that does not verify is not installed, whatever the checksum said.
 if [[ -n "$SIG_URL" ]] && curl -fsSL --retry 4 --retry-all-errors --retry-delay 3 "$SIG_URL" -o "$tmp/wui.sig" 2>/dev/null; then
