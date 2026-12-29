@@ -585,6 +585,11 @@ func (s *Server) routes() []Route {
 			Note:    "Read-only. Nothing here changes anything; each warning says where to fix it.",
 			handler: s.handleSecurityWarnings},
 
+		{Method: "GET", Path: "/api/standalone", Group: "Standalone", Auth: true, Operator: true,
+			Summary: "Read local Mieru, DNSTT and public site settings and status.", handler: s.handleStandalone},
+		{Method: "PUT", Path: "/api/standalone", Group: "Standalone", Auth: true, Operator: true,
+			Summary: "Configure local Mieru, DNSTT and public site services.", handler: s.handleStandalone},
+
 		// ── Firewall ──
 		{Method: "GET", Path: "/api/firewall", Group: "Firewall", Auth: true, Operator: true,
 			Summary: "The server firewall: ufw's state, the open ports, the ports opened by hand and the SSH port.",
@@ -1143,7 +1148,7 @@ type APIGroup struct {
 // handleAPIDocs describes the API from the same table that serves it.
 func (s *Server) handleAPIDocs(w http.ResponseWriter, r *http.Request) {
 	order := []string{"Authentication", "Customers", "Devices", "Interfaces",
-		"Groups", "Operators", "Nodes", "Server", "Firewall", "Settings"}
+		"Groups", "Operators", "Nodes", "Server", "Firewall", "Standalone", "Settings"}
 	rank := map[string]int{}
 	for i, g := range order {
 		rank[g] = i

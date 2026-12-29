@@ -72,6 +72,7 @@ const router = createRouter({
     { path: '/groups', name: 'groups', component: GroupsView, meta: { sells: true, menu: 'groups' } },
     { path: '/interfaces', name: 'interfaces', component: InterfacesView },
     { path: '/nodes', name: 'nodes', component: NodesView },
+    { path: '/services', name: 'services', component: () => import('./views/ServicesView.vue') },
     { path: '/firewall', name: 'firewall', component: FirewallView },
     { path: '/hosts', name: 'hosts', component: HostsView },
     { path: '/outbounds', name: 'outbounds', component: OutboundsView },

@@ -31,6 +31,7 @@
 #   --no-ikev2         skip IKEv2 (strongSwan and its EAP plugins)
 #   --no-pptp          skip PPTP (pppd)
 #   --no-openconnect   skip OpenConnect (ocserv)
+#   --with-mieru-dns   build the optional Mieru and DNSTT engines
 #   --no-proxy-cores   skip xray and sing-box (the proxy outbounds)
 #                      Every protocol installed stays off until a tunnel uses
 #                      it, and one skipped is installed by the panel when the
@@ -133,6 +134,7 @@ WANT_IKEV2=1
 WANT_PPTP=1
 WANT_OPENCONNECT=1
 WANT_PROXY=1
+WANT_MIERU_DNS=0
 LOCAL_BIN=""
 FROM_SOURCE=0
 ACTION=install
@@ -233,6 +235,7 @@ while [[ "$LIB_ONLY" != 1 && $# -gt 0 ]]; do
     --no-ikev2)    WANT_IKEV2=0; shift ;;
     --no-pptp)     WANT_PPTP=0; shift ;;
     --no-openconnect) WANT_OPENCONNECT=0; shift ;;
+    --with-mieru-dns) WANT_MIERU_DNS=1; shift ;;
     --no-proxy-cores) WANT_PROXY=0; shift ;;
     --port)        PANEL_PORT="${2:?--port needs a number}"; PORT_KNOWN=1; shift 2 ;;
     --sub-port)    SUB_PORT="${2:?--sub-port needs a number}"; SUB_KNOWN=1; shift 2 ;;
@@ -1037,6 +1040,25 @@ SINGBOX_VERSION="1.14.7"
 # The release of our rebuilt sing-box that SINGBOX_VERSION's assets live under.
 SINGBOX_RELEASE="singbox-v1.14.7-wui.1"
 
+install_mieru_dns() (
+  set -e
+  step "Building Mieru and DNSTT"
+  local tmp go repo rev name pkg
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  if have go && go_is_recent_enough; then go=$(command -v go); else go=$(amnezia_fetch_go "$tmp") || die 'Go download failed'; fi
+  while read -r repo rev name pkg; do
+    mkdir "$tmp/$name-src"
+    curl -fsSL --retry 2 --max-time 180 "https://codeload.github.com/$repo/tar.gz/$rev" -o "$tmp/$name.tar.gz"
+    tar -xzf "$tmp/$name.tar.gz" --strip-components=1 -C "$tmp/$name-src"
+    (cd "$tmp/$name-src" && CGO_ENABLED=0 "$go" build -mod=readonly -trimpath -ldflags '-s -w' -o "$tmp/$name" "$pkg")
+  done <<'ENGINES'
+enfein/mieru adc9a97a613353578f06784b2cd61f3816e4cc69 wui-mita ./cmd/mita
+egg1234/dnstt 82fb0a6790d991ec74867cc2ca9b953e6bda4d13 wui-dnstt-server ./dnstt-server
+ENGINES
+  install -m 0755 "$tmp/wui-mita" "$tmp/wui-dnstt-server" /usr/local/bin/
+)
+
 install_proxy_cores() {
   step "Installing xray and sing-box (for proxy outbounds)"
   local xa sa xsum ssum tmp
@@ -1760,6 +1782,11 @@ build_from_tarball() {
   # shellcheck disable=SC2064
   trap "rm -rf '$work'" RETURN
 
+  if ! have go || ! go_is_recent_enough; then
+    local bootstrap
+    bootstrap="$(amnezia_fetch_go "$work")" || die "could not download Go"
+    local PATH="${bootstrap%/*}:$PATH"
+  fi
   if ! have go; then
     info "installing Go to build with"
     pkg_install golang-go || pkg_install golang || die "could not install Go; use --local <path> with a prebuilt binary"
@@ -1773,7 +1800,7 @@ build_from_tarball() {
   tar -xzf "$work/src.tgz" -C "$work" || die "could not unpack the source"
 
   local root
-  root="$(find "$work" -maxdepth 1 -type d -name 'w-ui-*' | head -1)"
+  root="$(find "$work" -maxdepth 1 -type d -name 'w-uie-*' | head -1)"
   [[ -n "$root" && -f "$root/go.mod" ]] || die "the source archive does not look like this project"
 
   info "building (this takes a minute)…"
@@ -3672,6 +3699,7 @@ if [[ "$WANT_OPENCONNECT" == 1 ]]; then install_openconnect; else info "OpenConn
 if [[ "$WANT_PROXY" == 1 ]]; then install_proxy_cores; else info "xray and sing-box skipped (--no-proxy-cores)"; fi
 enable_forwarding
 check_nftables
+if [[ "$WANT_MIERU_DNS" == 1 ]]; then install_mieru_dns; fi
 install_binary
 install_menu
 create_user

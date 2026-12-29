@@ -89,6 +89,7 @@ const nav = [
   { to: '/activity', key: 'nav.activity', icon: 'ProfileOutlined' },
   { to: '/nodes', key: 'nav.nodes', icon: 'ClusterOutlined' },
   { to: '/hosts', key: 'nav.hosts', icon: 'GlobalOutlined' },
+  { to: '/services', key: 'nav.services', icon: 'GlobalOutlined' },
   { to: '/firewall', key: 'nav.firewall', icon: 'SafetyOutlined' },
   { to: '/outbounds', key: 'nav.outbounds', icon: 'ExportOutlined' },
   { to: '/routing', key: 'nav.routing', icon: 'SwapOutlined' },
