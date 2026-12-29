@@ -8,7 +8,7 @@
 # and the panel itself. Safe to re-run — it upgrades in place rather than starting
 # over, and every step checks whether it is already done.
 #
-#   curl -fsSL https://raw.githubusercontent.com/AbolfazlTafakori/w-ui/main/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/Drider67/w-uie/main/install.sh | sudo bash
 #
 # It asks first how to install:
 #
@@ -86,7 +86,7 @@ have_systemd() {
 
 BIN_PATH=/usr/local/bin/wui
 MENU_PATH=/usr/local/bin/w-ui
-MENU_URL="${WUI_MENU_URL:-https://raw.githubusercontent.com/AbolfazlTafakori/w-ui/main/w-ui.sh}"
+MENU_URL="${WUI_MENU_URL:-https://raw.githubusercontent.com/Drider67/w-uie/main/w-ui.sh}"
 DATA_DIR=/var/lib/wui
 CONF_DIR=/etc/wui
 UNIT=/etc/systemd/system/wui.service
@@ -99,7 +99,7 @@ ASSET_URL=""
 SUMS_URL=""
 # Where to fetch from when nothing else was asked for. Overridable, because a
 # fork or a mirror is a normal thing to install from.
-REPO="${WUI_REPO:-AbolfazlTafakori/w-ui}"
+REPO="${WUI_REPO:-Drider67/w-uie}"
 BRANCH="${WUI_BRANCH:-main}"
 
 # The panel binary's own default, kept only for an older install whose unit
@@ -345,6 +345,7 @@ do_uninstall() {
     [[ -x "$BIN_PATH" ]] && "$BIN_PATH" firewall-sync "$DATA_DIR" >/dev/null 2>&1 || true
     systemctl disable wui-firewall.service >/dev/null 2>&1 || true
     rm -f /etc/systemd/system/wui-firewall.service /etc/systemd/system/wui-firewall.path
+    rm -f /etc/systemd/system/wui-firewall-manage.service /etc/systemd/system/wui-firewall-manage.path
     rm -rf /var/lib/wui-firewall
   fi
   have_systemd && systemctl disable --now wui-update.path >/dev/null 2>&1 || true
@@ -1074,7 +1075,7 @@ install_proxy_cores() {
   sbv="$(sing-box version 2>/dev/null || true)"
   if have sing-box && grep -q "version ${SINGBOX_VERSION}$" <<<"$sbv" && grep -q "with_v2ray_api" <<<"$sbv"; then
     ok "sing-box ${SINGBOX_VERSION} already here"
-  elif fetch_checked "https://github.com/AbolfazlTafakori/w-ui/releases/download/${SINGBOX_RELEASE}/${sa}.tar.gz" "$ssum" "$tmp/sb.tgz" &&
+  elif fetch_checked "https://github.com/Drider67/w-uie/releases/download/${SINGBOX_RELEASE}/${sa}.tar.gz" "$ssum" "$tmp/sb.tgz" &&
        tar -xzf "$tmp/sb.tgz" -C "$tmp" "${sa}/sing-box" &&
        install -m 0755 "$tmp/${sa}/sing-box" /usr/local/bin/sing-box; then
     ok "sing-box ${SINGBOX_VERSION}"
@@ -1311,6 +1312,36 @@ HELPER
   systemctl enable --now wui-firewall.path >/dev/null 2>&1 || { warn "could not enable wui-firewall.path; open the tunnels' ports in the firewall yourself"; return 0; }
   systemctl enable wui-firewall.service >/dev/null 2>&1 || true
   systemctl start --no-block wui-firewall.service >/dev/null 2>&1 || true
+  # The operator's own firewall settings: ufw on/off, hand-opened ports and the
+  # SSH port. Same pattern: the panel writes firewall/manage.json, the root
+  # helper applies it and writes firewall/status.json back.
+  mkdir -p "$DATA_DIR/firewall"
+  cat >/etc/systemd/system/wui-firewall-manage.service <<HELPER
+[Unit]
+Description=W-UI — apply the operator's firewall settings (ufw, open ports, SSH port)
+After=network-online.target ufw.service firewalld.service
+
+[Service]
+Type=oneshot
+ExecStart=$BIN_PATH firewall-manage $DATA_DIR
+
+[Install]
+WantedBy=multi-user.target
+HELPER
+  cat >/etc/systemd/system/wui-firewall-manage.path <<HELPER
+[Unit]
+Description=W-UI — apply the operator's firewall settings whenever they change
+
+[Path]
+PathChanged=$DATA_DIR/firewall/manage.json
+Unit=wui-firewall-manage.service
+
+[Install]
+WantedBy=multi-user.target
+HELPER
+  systemctl daemon-reload
+  systemctl enable --now wui-firewall-manage.path >/dev/null 2>&1 || warn "could not enable wui-firewall-manage.path; the firewall page cannot apply changes"
+  systemctl enable wui-firewall-manage.service >/dev/null 2>&1 || true
 }
 
 write_l2tp_agent() {

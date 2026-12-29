@@ -21,6 +21,7 @@ import '@fontsource/vazirmatn/700.css'
 import './style.css'
 import './ant.css'
 import './sidebar.css'
+import './neon.css'
 
 import LoginView from './views/LoginView.vue'
 
@@ -42,6 +43,7 @@ const CapacityView = () => import('./views/CapacityView.vue')
 const ActivityView = () => import('./views/ActivityView.vue')
 const ApiView = () => import('./views/ApiView.vue')
 const NodesView = () => import('./views/NodesView.vue')
+const FirewallView = () => import('./views/FirewallView.vue')
 const HostsView = () => import('./views/HostsView.vue')
 const OutboundsView = () => import('./views/OutboundsView.vue')
 const RoutingView = () => import('./views/RoutingView.vue')
@@ -70,6 +72,7 @@ const router = createRouter({
     { path: '/groups', name: 'groups', component: GroupsView, meta: { sells: true, menu: 'groups' } },
     { path: '/interfaces', name: 'interfaces', component: InterfacesView },
     { path: '/nodes', name: 'nodes', component: NodesView },
+    { path: '/firewall', name: 'firewall', component: FirewallView },
     { path: '/hosts', name: 'hosts', component: HostsView },
     { path: '/outbounds', name: 'outbounds', component: OutboundsView },
     { path: '/routing', name: 'routing', component: RoutingView },

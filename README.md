@@ -40,7 +40,7 @@
 One command, on a fresh Ubuntu, Debian, AlmaLinux, Rocky or Fedora server:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/AbolfazlTafakori/w-ui/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Drider67/w-uie/main/install.sh)
 ```
 
 It asks a few questions — port, URL path, administrator, database, certificate — and then runs on its own. Press enter through all of it and nothing about the result is guessable: a random port, a random path, a random administrator name, a generated password, and a Let's Encrypt certificate for the server's own address that renews itself. When it finishes it prints the address, the credentials and an API token, once, and writes the same to `/etc/wui/install-result.env` (root only) for automation to pick up.

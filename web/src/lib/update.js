@@ -142,7 +142,7 @@ export function useUpdate(version) {
   })
 
   // What to run once, as root, on a server that has no update helper yet.
-  const updateCommand = 'bash <(curl -fsSL https://raw.githubusercontent.com/AbolfazlTafakori/w-ui/main/update.sh)'
+  const updateCommand = 'bash <(curl -fsSL https://raw.githubusercontent.com/Drider67/w-uie/main/update.sh)'
   async function copyUpdateCommand() {
     try {
       await copyText(updateCommand)

@@ -169,7 +169,7 @@ ENV_FILE=$CONF_DIR/wui.env
 CERT_ROOT=$CONF_DIR/certs
 SERVICE=wui
 SERVICE_USER=wui
-REPO=AbolfazlTafakori/w-ui
+REPO=Drider67/w-uie
 REPO_RAW=https://raw.githubusercontent.com/${REPO}/main
 log_folder="${WUI_LOG_FOLDER:=/var/log/wui}"
 mkdir -p "${log_folder}"

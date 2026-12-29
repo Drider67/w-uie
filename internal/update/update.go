@@ -42,7 +42,7 @@ import (
 var PublicKey = ""
 
 // Repo is the project the release is fetched from.
-const Repo = "AbolfazlTafakori/w-ui"
+const Repo = "Drider67/w-uie"
 
 var (
 	// ErrNoKey is a build with no signing key configured.

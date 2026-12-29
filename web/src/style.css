@@ -11,47 +11,47 @@
 :root {
   color-scheme: dark;
 
-  --ground: #0a090a;
-  --surface: #141215;
-  --surface-2: #1c191d;
-  --surface-3: #262227;
-  --surface-elev: #1f1b20;
+  --ground: #070b18;
+  --surface: #0d1326;
+  --surface-2: #131b33;
+  --surface-3: #1c2748;
+  --surface-elev: #121a32;
   /* The rail and the ground under an open submenu, as the classic panel keeps them a
      step darker than the cards. */
-  --sider: #0f0d10;
-  --sider-sub: #0a090a;
-  --line: #302a31;
-  --line-soft: #241f25;
+  --sider: #0a1020;
+  --sider-sub: #070b18;
+  --line: #243154;
+  --line-soft: #18223c;
 
   /* Neutrals carry a faint red bias so they sit with the accent instead of
      reading as untouched greys. --muted holds ~5.5:1 on --surface, which is
      what lets labels stay grey without becoming decoration. */
-  --ink: #f4f1f2;
-  --ink-2: #d2cbce;
-  --muted: #a1959b;
-  --faint: #8c8188; /* 4.6:1 on --surface-2: text AA, not a hint the eye has to hunt for */
+  --ink: #eef3ff;
+  --ink-2: #c7d2ee;
+  --muted: #93a0c4;
+  --faint: #7f8db3; /* 4.6:1 on --surface-2: text AA, not a hint the eye has to hunt for */
 
-  --accent: #e02e3d;
-  --accent-hover: #f2404f;
-  --accent-ink: #ffffff;
+  --accent: #22d3b6;
+  --accent-hover: #3eead0;
+  --accent-ink: #03141a;
   /* The accent as the colour of text on a dark surface. The accent itself is
      a fill for white text; as text it falls to 3.5:1 on the raised surfaces. */
-  --accent-text: #e75d69;
-  --accent-soft: #2c1217;
-  --accent-line: #55202a;
+  --accent-text: #4cebd0;
+  --accent-soft: #0b2b2c;
+  --accent-line: #1a5754;
 
   /* Status hues stay distinct from the accent: red already means "brand" and
      "destructive", so a failing quota uses a lighter red and never competes
      with a primary button. */
-  --ok: #4ac36a;
-  --ok-soft: #12291c;
-  --warn: #e0ab34;
-  --warn-soft: #2d2411;
-  --bad: #f4655f;
+  --ok: #4ade80;
+  --ok-soft: #0f2c1d;
+  --warn: #f5b94a;
+  --warn-soft: #2e2310;
+  --bad: #f87171;
   /* A filled red with white text on it. --bad is a colour for text on the
      dark surface and is too light to carry white at 4.5:1. */
-  --bad-fill: #c62f28;
-  --bad-soft: #331714;
+  --bad-fill: #d94848;
+  --bad-soft: #33161a;
 
   /* Chips. Dark: a deep fill with a bright letter. */
   --tag-green-bg: #162312;
@@ -79,31 +79,31 @@
   /* A wash over the surface, for a card inside a card and a chip on it. */
   --fill-tertiary: rgba(255, 255, 255, 0.06);
   --fill-quaternary: rgba(255, 255, 255, 0.03);
-  --tag-blue-bg: #111a2c;
-  --tag-blue-line: #15325b;
-  --tag-blue-ink: #4e9bf5;
+  --tag-blue-bg: #111c33;
+  --tag-blue-line: #1c3a6b;
+  --tag-blue-ink: #5aa8ff;
   --tag-geek-bg: #131629;
   --tag-geek-line: #263a91;
   --tag-geek-ink: #6b8ae4;
 
   /* Anything tinted by the accent or painted over the page, so a theme can
      move them together with everything else. */
-  --accent-glow: rgba(224, 46, 61, 0.6);
-  --accent-ring: rgba(224, 46, 61, 0.16);
+  --accent-glow: rgba(34, 211, 182, 0.55);
+  --accent-ring: rgba(34, 211, 182, 0.18);
   --scrim: rgba(0, 0, 0, 0.55);
   --scrim-ink: #ffffff;
   --rail-shadow: rgba(0, 0, 0, 0.45);
   --modal-scrim: rgba(0, 0, 0, 0.72);
 
   /* The sign-in page paints its own scenery. */
-  --auth-wash: #1a0d11;
-  --auth-blob-1: rgba(224, 46, 61, 0.5);
-  --auth-blob-2: rgba(160, 26, 42, 0.45);
-  --auth-blob-3: rgba(242, 64, 79, 0.28);
-  --auth-blob-4: rgba(120, 18, 30, 0.5);
-  --auth-blob-5: rgba(224, 46, 61, 0.22);
+  --auth-wash: #070d1e;
+  --auth-blob-1: rgba(124, 108, 246, 0.45);
+  --auth-blob-2: rgba(34, 211, 182, 0.32);
+  --auth-blob-3: rgba(62, 168, 240, 0.26);
+  --auth-blob-4: rgba(30, 60, 140, 0.45);
+  --auth-blob-5: rgba(124, 108, 246, 0.22);
   --auth-grid: rgba(255, 255, 255, 0.045);
-  --auth-card: rgba(20, 18, 21, 0.72);
+  --auth-card: rgba(12, 18, 36, 0.74);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 16px 40px -16px rgba(0, 0, 0, 0.9);
@@ -183,15 +183,15 @@ html[lang='fa'] :is(p, li, h1, h2, h3, h4, label, td, th, small, .aalert, .aaler
 /* Pure black. Same palette pushed down, so the accent keeps its weight against
    it rather than glowing off a background with nothing behind it. */
 :root[data-theme='ultra-dark'] {
-  --ground: #000000;
-  --surface: #0a0a0c;
-  --surface-2: #121215;
-  --surface-3: #1a1a1e;
-  --surface-elev: #151518;
-  --sider: #050507;
-  --sider-sub: #000000;
-  --line: #26262b;
-  --line-soft: #17171b;
+  --ground: #03050d;
+  --surface: #070b17;
+  --surface-2: #0c1224;
+  --surface-3: #131c36;
+  --surface-elev: #0b1226;
+  --sider: #050914;
+  --sider-sub: #03050d;
+  --line: #1c2746;
+  --line-soft: #111a31;
   --shadow: 0 2px 6px rgba(0, 0, 0, 0.7), 0 16px 40px -16px rgba(0, 0, 0, 1);
 }
 
@@ -228,12 +228,12 @@ body.light {
 
   /* The accent darkens: the light one was chosen to carry against near-black
      and drops to roughly 3:1 on white, which is not enough for text. */
-  --accent: #c81f2e;
-  --accent-hover: #a81826;
+  --accent: #0f9d8a;
+  --accent-hover: #0b7f70;
   --accent-ink: #ffffff;
-  --accent-text: #c81f2e;
-  --accent-soft: #fdeaec;
-  --accent-line: #f3c3c8;
+  --accent-text: #0b7f70;
+  --accent-soft: #e2f6f2;
+  --accent-line: #a9e2d8;
 
   --ok: #1a7f3c;
   --ok-soft: #e6f4ea;
@@ -274,8 +274,8 @@ body.light {
   --tag-geek-line: #c6cff2;
   --tag-geek-ink: #2f4bb8;
 
-  --accent-glow: rgba(200, 31, 46, 0.35);
-  --accent-ring: rgba(200, 31, 46, 0.18);
+  --accent-glow: rgba(15, 157, 138, 0.35);
+  --accent-ring: rgba(15, 157, 138, 0.18);
   --scrim: rgba(24, 20, 22, 0.42);
   --scrim-ink: #ffffff;
   --rail-shadow: rgba(16, 12, 15, 0.18);
@@ -283,12 +283,12 @@ body.light {
 
   /* Far weaker on a pale page: the same wash that reads as depth on near-black
      reads as a stain on white. */
-  --auth-wash: #fbe9eb;
-  --auth-blob-1: rgba(200, 31, 46, 0.16);
-  --auth-blob-2: rgba(160, 26, 42, 0.12);
-  --auth-blob-3: rgba(242, 64, 79, 0.10);
-  --auth-blob-4: rgba(120, 18, 30, 0.10);
-  --auth-blob-5: rgba(200, 31, 46, 0.08);
+  --auth-wash: #e6f5f2;
+  --auth-blob-1: rgba(15, 157, 138, 0.16);
+  --auth-blob-2: rgba(58, 128, 240, 0.12);
+  --auth-blob-3: rgba(124, 108, 246, 0.10);
+  --auth-blob-4: rgba(15, 120, 110, 0.10);
+  --auth-blob-5: rgba(15, 157, 138, 0.08);
   /* The grid is drawn in ink rather than light: white lines on a white page
      are not a faint grid, they are nothing at all. */
   --auth-grid: rgba(20, 17, 19, 0.05);
@@ -301,7 +301,7 @@ body.light {
 /* The sign-in page paints its own background from the accent, which needs a
    lighter hand when the page behind it is white. */
 body.light .auth-shell {
-  --auth-glow: rgba(200, 31, 46, 0.14);
+  --auth-glow: rgba(15, 157, 138, 0.14);
 }
 
 * {

@@ -8,7 +8,7 @@
 # because a panel on plain HTTP is a panel handing its password to the wire.
 #
 # Usage:
-#   bash <(curl -fsSL https://raw.githubusercontent.com/AbolfazlTafakori/w-ui/main/update.sh)
+#   bash <(curl -fsSL https://raw.githubusercontent.com/Drider67/w-uie/main/update.sh)
 #   bash <(curl -fsSL .../update.sh) v1.2.0      a particular version
 #   WUI_UPDATE_TAG=dev-latest bash <(curl -fsSL .../update.sh)
 #                                               the rolling build of the latest commit
@@ -18,7 +18,7 @@
 # the same box.
 set -eu
 
-REPO="${WUI_REPO:-AbolfazlTafakori/w-ui}"
+REPO="${WUI_REPO:-Drider67/w-uie}"
 REF="${WUI_REF:-main}"
 TAG="${1:-${WUI_UPDATE_TAG:-}}"
 [[ -z "$TAG" || "$TAG" == v* || "$TAG" == dev-latest ]] || TAG="v$TAG"

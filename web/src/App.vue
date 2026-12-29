@@ -89,6 +89,7 @@ const nav = [
   { to: '/activity', key: 'nav.activity', icon: 'ProfileOutlined' },
   { to: '/nodes', key: 'nav.nodes', icon: 'ClusterOutlined' },
   { to: '/hosts', key: 'nav.hosts', icon: 'GlobalOutlined' },
+  { to: '/firewall', key: 'nav.firewall', icon: 'SafetyOutlined' },
   { to: '/outbounds', key: 'nav.outbounds', icon: 'ExportOutlined' },
   { to: '/routing', key: 'nav.routing', icon: 'SwapOutlined' },
   {
@@ -236,7 +237,7 @@ watch(
   { immediate: true },
 )
 
-const REPO_URL = 'https://github.com/AbolfazlTafakori/w-ui'
+const REPO_URL = 'https://github.com/Drider67/w-uie'
 const PINNED_KEY = 'wui.sidebar.pinned'
 
 // The rail is narrow until pointed at. Pinning is a deliberate choice to give
@@ -328,7 +329,7 @@ function collapseLeave(el) {
 }
 
 // The docs, in the language the panel is being read in.
-const REPO_DOCS = computed(() => 'https://abolfazltafakori.github.io/w-ui/' + (store.locale === 'fa' ? 'fa/' : ''))
+const REPO_DOCS = computed(() => 'https://Drider67.github.io/w-uie/' + (store.locale === 'fa' ? 'fa/' : ''))
 
 function onKeydown(event) {
   if (event.key === 'Escape' && drawerOpen.value) drawerOpen.value = false

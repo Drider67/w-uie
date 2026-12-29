@@ -1,0 +1,146 @@
+/* W-UI — the dark neon skin.
+   Navy ground, teal and violet light, soft glowing cards and a rail with a
+   gradient brand and a lit selected item. Every rule here is scoped to the
+   dark themes (:root.dark, which also covers the pure-black variant); the
+   light theme keeps its own neutral surfaces and its teal accent. All of it
+   moves the existing tokens, so every page follows without touching a
+   single component. */
+
+:root.dark body {
+  background:
+    radial-gradient(1100px 560px at 12% -8%, rgba(124, 108, 246, 0.18), transparent 62%),
+    radial-gradient(900px 520px at 102% 0%, rgba(34, 211, 182, 0.1), transparent 58%),
+    radial-gradient(700px 500px at 50% 110%, rgba(62, 168, 240, 0.08), transparent 60%),
+    var(--ground);
+  background-attachment: fixed;
+}
+
+/* ── the rail ─────────────────────────────────────────────────────────── */
+:root.dark .sidebar {
+  background: linear-gradient(180deg, #0a1022 0%, #080d1b 55%, #070b16 100%);
+  border-inline-end: 1px solid var(--line-soft);
+}
+:root.dark .sider-brand {
+  border-bottom-color: rgba(124, 108, 246, 0.18);
+}
+:root.dark .brand-text {
+  background: linear-gradient(92deg, #4cebd0 0%, #6fd2ff 45%, #9a86ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+:root.dark .amenu-inline .amenu-item.selected,
+:root.dark .amenu-popup .amenu-item.selected {
+  background: linear-gradient(90deg, rgba(124, 108, 246, 0.3) 0%, rgba(34, 211, 182, 0.1) 100%);
+  color: #e6f0ff;
+  box-shadow: inset 2px 0 0 #22d3b6;
+}
+:root.dark .amenu-inline .amenu-item.selected .anticon {
+  color: #4cebd0;
+  filter: drop-shadow(0 0 6px rgba(76, 235, 208, 0.55));
+}
+:root.dark .amenu-inline .amenu-item:hover:not(.selected) {
+  background: rgba(124, 108, 246, 0.12);
+  color: #dbe6ff;
+}
+
+/* ── cards ────────────────────────────────────────────────────────────── */
+:root.dark .acard,
+:root.dark .card {
+  background: linear-gradient(180deg, rgba(20, 28, 54, 0.94) 0%, rgba(13, 19, 38, 0.94) 100%);
+  border: 1px solid var(--line-soft);
+  box-shadow:
+    0 12px 36px -20px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+:root.dark .acard:hover {
+  border-color: rgba(76, 235, 208, 0.26);
+  box-shadow:
+    0 14px 40px -20px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(76, 235, 208, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+:root.dark .acard-head {
+  border-bottom-color: var(--line-soft);
+}
+
+/* ── controls ─────────────────────────────────────────────────────────── */
+:root.dark .abtn {
+  border-color: var(--line);
+  background: rgba(19, 27, 51, 0.85);
+  color: var(--ink-2);
+}
+:root.dark .abtn:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  box-shadow: 0 0 0 3px rgba(34, 211, 182, 0.08);
+}
+:root.dark .abtn.primary {
+  background: linear-gradient(135deg, #1fcfb3 0%, #37a8ef 100%);
+  border-color: transparent;
+  color: #03141a;
+  font-weight: 600;
+  box-shadow: 0 6px 18px -8px rgba(34, 211, 182, 0.65);
+}
+:root.dark .abtn.primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #3eead0 0%, #58bcff 100%);
+  color: #03141a;
+  box-shadow: 0 8px 22px -8px rgba(34, 211, 182, 0.8);
+}
+:root.dark .ainput,
+:root.dark .aselect {
+  background: rgba(10, 16, 32, 0.8);
+  border-color: var(--line);
+}
+:root.dark .ainput:focus-within,
+:root.dark .aselect:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+}
+:root.dark .atab.active,
+:root.dark .atabs-nav .atab[aria-selected='true'] {
+  color: var(--accent-text);
+}
+
+/* ── tables and tabs ──────────────────────────────────────────────────── */
+:root.dark .ant-table thead th,
+:root.dark table thead th {
+  background: rgba(15, 22, 44, 0.9);
+  color: var(--muted);
+}
+:root.dark .ant-table tbody tr:hover,
+:root.dark table tbody tr:hover {
+  background: rgba(124, 108, 246, 0.07);
+}
+
+/* ── the sign-in page ─────────────────────────────────────────────────── */
+:root.dark .auth-shell {
+  background:
+    radial-gradient(900px 500px at 20% 10%, rgba(124, 108, 246, 0.28), transparent 60%),
+    radial-gradient(700px 500px at 85% 85%, rgba(34, 211, 182, 0.18), transparent 60%),
+    var(--auth-wash);
+}
+:root.dark .auth-card {
+  border: 1px solid rgba(124, 108, 246, 0.25);
+  box-shadow:
+    0 24px 70px -30px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(34, 211, 182, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* ── scrollbars ───────────────────────────────────────────────────────── */
+:root.dark ::-webkit-scrollbar-thumb {
+  background: #243154;
+  border-radius: 8px;
+}
+:root.dark ::-webkit-scrollbar-thumb:hover {
+  background: #2f4272;
+}
+
+/* The filter chip row on the traffic-map page, when one is shown. */
+:root.dark .acard .stat-title {
+  color: var(--muted);
+  letter-spacing: 0.3px;
+}

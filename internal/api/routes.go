@@ -585,6 +585,29 @@ func (s *Server) routes() []Route {
 			Note:    "Read-only. Nothing here changes anything; each warning says where to fix it.",
 			handler: s.handleSecurityWarnings},
 
+		// ── Firewall ──
+		{Method: "GET", Path: "/api/firewall", Group: "Firewall", Auth: true, Operator: true,
+			Summary: "The server firewall: ufw's state, the open ports, the ports opened by hand and the SSH port.",
+			Note:    "Read from the root helper's last report. The panel itself cannot change the firewall; it asks the helper.",
+			handler: s.handleGetFirewall},
+		{Method: "PUT", Path: "/api/firewall", Group: "Firewall", Auth: true, Operator: true,
+			Summary: "Turn the firewall on or off, and choose whether unlisted ports are closed.",
+			Body:    `{"enabled":true,"strict":true}`,
+			handler: s.handleSetFirewall},
+		{Method: "POST", Path: "/api/firewall/ports", Group: "Firewall", Auth: true, Operator: true,
+			Summary: "Open a port by hand.",
+			Body:    `{"port":8443,"proto":"tcp"}`,
+			handler: s.handleAddFirewallPort},
+		{Method: "POST", Path: "/api/firewall/ports/remove", Group: "Firewall", Auth: true, Operator: true,
+			Summary: "Close a port that was opened by hand.",
+			Body:    `{"port":8443,"proto":"tcp"}`,
+			handler: s.handleRemoveFirewallPort},
+		{Method: "POST", Path: "/api/firewall/ssh", Group: "Firewall", Auth: true, Operator: true,
+			Summary: "Move sshd to another port and open it in the firewall.",
+			Body:    `{"port":2222}`,
+			Note:    "The new port is opened before sshd restarts, and the configuration is checked with sshd -t first.",
+			handler: s.handleSetSSHPort},
+
 		// ── Subscriptions ──
 		{Method: "GET", Path: "/api/subscription", Group: "Subscriptions", Auth: true,
 			Summary: "Whether the subscription service is on, and where it answers.",
@@ -1120,7 +1143,7 @@ type APIGroup struct {
 // handleAPIDocs describes the API from the same table that serves it.
 func (s *Server) handleAPIDocs(w http.ResponseWriter, r *http.Request) {
 	order := []string{"Authentication", "Customers", "Devices", "Interfaces",
-		"Groups", "Operators", "Nodes", "Server", "Settings"}
+		"Groups", "Operators", "Nodes", "Server", "Firewall", "Settings"}
 	rank := map[string]int{}
 	for i, g := range order {
 		rank[g] = i

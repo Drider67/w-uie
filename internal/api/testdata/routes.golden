@@ -126,6 +126,11 @@ POST   /api/hosts/groups/bulk                         Hosts          auth=true  
 POST   /api/hosts/groups/reorder                      Hosts          auth=true  operator=false | none=401 token=yes reseller=403 admin=403 owner=yes
 GET    /api/hosts/tags                                Hosts          auth=true  operator=false | none=401 token=yes reseller=403 admin=403 owner=yes
 GET    /api/security/warnings                         Server         auth=true  operator=false | none=401 token=yes reseller=403 admin=403 owner=yes
+GET    /api/firewall                                  Firewall       auth=true  operator=true  | none=401 token=403 reseller=403 admin=403 owner=yes
+PUT    /api/firewall                                  Firewall       auth=true  operator=true  | none=401 token=403 reseller=403 admin=403 owner=yes
+POST   /api/firewall/ports                            Firewall       auth=true  operator=true  | none=401 token=403 reseller=403 admin=403 owner=yes
+POST   /api/firewall/ports/remove                     Firewall       auth=true  operator=true  | none=401 token=403 reseller=403 admin=403 owner=yes
+POST   /api/firewall/ssh                              Firewall       auth=true  operator=true  | none=401 token=403 reseller=403 admin=403 owner=yes
 GET    /api/subscription                              Subscriptions  auth=true  operator=false | none=401 token=yes reseller=403 admin=403 owner=yes
 PUT    /api/subscription                              Subscriptions  auth=true  operator=false | none=401 token=yes reseller=403 admin=403 owner=yes
 POST   /api/subscription/preview                      Subscriptions  auth=true  operator=false | none=401 token=yes reseller=403 admin=403 owner=yes

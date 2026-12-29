@@ -80,6 +80,8 @@ func dispatch(args []string) (handled bool, err error) {
 		return true, pptpdCommand(args[1:])
 	case "firewall-sync":
 		return true, firewallSyncCommand(args[1:])
+	case "firewall-manage":
+		return true, firewallManageCommand(args[1:])
 	case "version", "-v", "--version":
 		fmt.Println(version)
 		return true, nil
@@ -128,6 +130,8 @@ Usage:
                                    wui-l2tp.service while one exists
   wui pptpd CONF                   the PPTP tunnel's server; started by the
                                    agent with the tunnel's configuration
+  wui firewall-manage DATA_DIR     apply the operator's firewall settings: ufw
+                                   on/off, hand-opened ports, the SSH port
   wui firewall-sync DATA_DIR       let the tunnels' ports through ufw or
                                    firewalld; run as root by wui-firewall.service
 
