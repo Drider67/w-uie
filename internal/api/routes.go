@@ -588,7 +588,9 @@ func (s *Server) routes() []Route {
 		{Method: "GET", Path: "/api/standalone", Group: "Standalone", Auth: true, Operator: true,
 			Summary: "Read local Mieru, DNSTT and public site settings and status.", handler: s.handleStandalone},
 		{Method: "PUT", Path: "/api/standalone", Group: "Standalone", Auth: true, Operator: true,
-			Summary: "Configure local Mieru, DNSTT and public site services.", handler: s.handleStandalone},
+			Summary: "Configure local Mieru, DNSTT and public site services.",
+			Body:    `{"mieru":true,"port":2027,"transport":"TCP","clients":true,"host":"server.example.com","dns":false,"site":false}`,
+			handler: s.handleStandalone},
 
 		// ── Firewall ──
 		{Method: "GET", Path: "/api/firewall", Group: "Firewall", Auth: true, Operator: true,

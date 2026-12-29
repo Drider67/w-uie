@@ -357,9 +357,10 @@ func run() error {
 		return err
 	}
 
-	if err := api.LocalServices.Init(cfg.DataDir); err != nil {
+	if err := api.LocalServices.Init(cfg.DataDir, db); err != nil {
 		log.Warn("local services", "error", err)
 	}
+	service.StandaloneLinks = api.LocalServices.LinksFor
 	defer api.LocalServices.Close()
 	return serve(ctx, cfg, srv, subs, subOnly, history, log)
 }

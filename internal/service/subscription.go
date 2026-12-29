@@ -68,6 +68,11 @@ const DefaultSubPath = "/subscribe/"
 // the moment anything changes — a new device, a moved endpoint, a rotated key.
 // A subscription link is fetched by the customer's client on a schedule, so the
 // panel stays the single source of what they should be using.
+// StandaloneLinks, when set by the panel, adds links from the standalone
+// services (Mieru) to a customer's subscription. Nil when the panel runs
+// without them.
+var StandaloneLinks func(c *model.Client) []backend.ClientProfile
+
 type Subscriptions struct {
 	db    *gorm.DB
 	pool  *backend.Pool
@@ -615,6 +620,9 @@ func (s *Subscriptions) bundle(ctx context.Context, c *model.Client, format stri
 	}
 	if format == "zip" {
 		parts = append(parts, ikev2Extras(rendered, byID)...)
+	}
+	if StandaloneLinks != nil {
+		parts = append(parts, StandaloneLinks(c)...)
 	}
 	if len(parts) == 0 && format == "links" {
 		return nil, fmt.Errorf("%w: %s", ErrNoLinks, c.Name)

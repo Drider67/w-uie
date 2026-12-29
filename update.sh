@@ -129,6 +129,13 @@ if ! release_before_l2tp "$RELEASE_TAG"; then
   install_proxy_cores
   write_l2tp_agent
 fi
+# Mieru and DNSTT engines are optional binaries built from source, not part of
+# the panel release. An update installs whichever ones are missing, without
+# touching binaries already present.
+if [[ ! -x /usr/local/bin/wui-mita || ! -x /usr/local/bin/wui-dnstt-server ]]; then
+  step "Installing Mieru and DNSTT engines"
+  install_mieru_dns || warn "Mieru/DNSTT engines could not be built now; run install.sh --from-source --with-mieru-dns"
+fi
 if have_systemd; then
   systemctl daemon-reload
   systemctl restart wui.service

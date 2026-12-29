@@ -52,8 +52,12 @@ onMounted(() => sync())
           <div class="acard-body fields">
             <label>{{ t('eng.port') }}<input v-model.number="form.port" type="number" min="1025" max="65535" :required="form.mieru" /></label>
             <label>TCP / UDP<select v-model="form.transport" :disabled="form.dns"><option>TCP</option><option>UDP</option></select></label>
-            <label>{{ t('admins.username') }}<input v-model="form.user" dir="ltr" autocomplete="off" :required="form.mieru" /></label>
-            <label>{{ t('admins.password') }}<input v-model="form.password" type="password" autocomplete="new-password" minlength="12" :placeholder="data.hasPassword ? '••••••••••••' : '12–128'" :required="form.mieru && !data.hasPassword" /></label>
+            <label class="wide"><Toggle v-model="form.clients" :label="t('svc.clients')" /></label>
+            <label v-if="form.clients" class="wide">{{ t('svc.host') }}<input v-model.trim="form.host" dir="ltr" placeholder="server.example.com or 1.2.3.4" :required="form.mieru && form.clients" /></label>
+            <template v-else>
+              <label>{{ t('admins.username') }}<input v-model="form.user" dir="ltr" autocomplete="off" :required="form.mieru" /></label>
+              <label>{{ t('admins.password') }}<input v-model="form.password" type="password" autocomplete="new-password" minlength="12" :placeholder="data.hasPassword ? '••••••••••••' : '12–128'" :required="form.mieru && !data.hasPassword" /></label>
+            </template>
           </div>
         </section>
         <section class="acard">
