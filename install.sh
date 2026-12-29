@@ -1075,7 +1075,7 @@ install_proxy_cores() {
   sbv="$(sing-box version 2>/dev/null || true)"
   if have sing-box && grep -q "version ${SINGBOX_VERSION}$" <<<"$sbv" && grep -q "with_v2ray_api" <<<"$sbv"; then
     ok "sing-box ${SINGBOX_VERSION} already here"
-  elif fetch_checked "https://github.com/Drider67/w-uie/releases/download/${SINGBOX_RELEASE}/${sa}.tar.gz" "$ssum" "$tmp/sb.tgz" &&
+  elif fetch_checked "https://github.com/AbolfazlTafakori/w-ui/releases/download/${SINGBOX_RELEASE}/${sa}.tar.gz" "$ssum" "$tmp/sb.tgz" &&
        tar -xzf "$tmp/sb.tgz" -C "$tmp" "${sa}/sing-box" &&
        install -m 0755 "$tmp/${sa}/sing-box" /usr/local/bin/sing-box; then
     ok "sing-box ${SINGBOX_VERSION}"
