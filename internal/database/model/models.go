@@ -373,6 +373,9 @@ type Interface struct {
 	// stored row when empty, like the other sing-box protocols.
 	ShadowTLS JSONField[ShadowTLSParams] `gorm:"type:text;column:shadowtls" json:"shadowtls,omitzero"`
 
+	// Mieru is a Mieru proxy inbound this panel serves itself.
+	Mieru JSONField[MieruParams] `gorm:"type:text;column:mieru" json:"mieru,omitzero"`
+
 	// MASQUE is a MASQUE (CONNECT-IP over HTTP/3) inbound this panel serves
 	// through its own MASQUE engine, separate from sing-box. Overlay-addressed
 	// like WireGuard yet metered in userspace. Left out of the stored row when

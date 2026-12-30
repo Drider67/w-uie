@@ -199,6 +199,7 @@ async function submitForm(input) {
         // Only sent for OpenVPN, and only when it actually moved: the server
         // refuses the field on a WireGuard interface rather than ignoring it.
         ...(input.protocol === 'openvpn' && input.transport ? { transport: input.transport } : {}),
+        ...(input.protocol === 'mieru' ? { mieru: { transport: input.transport || 'tcp' } } : {}),
         // Only when it changed: a new key ends every session on the tunnel.
         ...(input.protocol === 'l2tp' && input.psk && input.psk !== (formFor.value.iface.l2tp?.psk || '') ? { psk: input.psk } : {}),
         // The same for routers without IPsec: a change restarts the tunnel.

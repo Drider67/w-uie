@@ -1,6 +1,6 @@
 status: 200
-Content-Type: text/plain; charset=utf-8
-Content-Disposition: attachment; filename="ovpn-user.conf"; filename*=UTF-8''ovpn-user.conf
+Content-Type: application/x-openvpn-profile
+Content-Disposition: attachment; filename="ovpn-user.ovpn"; filename*=UTF-8''ovpn-user.ovpn
 Subscription-Userinfo: upload=0; download=0; total=21474836480; expire=1924992000
 Profile-Update-Interval: 1
 Profile-Title: base64:Vy1VSQ==

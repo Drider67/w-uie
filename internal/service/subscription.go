@@ -629,10 +629,19 @@ func (s *Subscriptions) bundle(ctx context.Context, c *model.Client, format stri
 	}
 	body, ctype := encodeBundle(parts, format, filesChanged(c))
 
+	filename := endpoints.SafeFilename(c.Name) + configExt(format)
+	// A single OpenVPN file is served as an .ovpn with its own type, not a
+	// generic .txt: mobile and desktop OpenVPN clients decide by extension.
+	if (format == "" || format == "conf") && len(parts) == 1 {
+		if ext := strings.ToLower(path.Ext(parts[0].Filename)); ext != "" && ext != ".txt" {
+			filename = endpoints.SafeFilename(c.Name) + ext
+		}
+	}
+
 	return &Bundle{
 		Body:        body,
 		ContentType: ctype,
-		Filename:    endpoints.SafeFilename(c.Name) + configExt(format),
+		Filename:    filename,
 		UserInfo:    userInfo(c),
 		Title:       cfg.Title,
 		UpdateHours: cfg.UpdateHours,
@@ -1398,6 +1407,9 @@ func encodeBundle(parts []backend.ClientProfile, format string, made time.Time) 
 		enc := base64.StdEncoding.EncodeToString(joinProfiles(parts))
 		return []byte(enc), "text/plain; charset=utf-8"
 	default:
+		if len(parts) == 1 && strings.Contains(parts[0].MIMEType, "openvpn") {
+			return joinProfiles(parts), parts[0].MIMEType
+		}
 		return joinProfiles(parts), "text/plain; charset=utf-8"
 	}
 }

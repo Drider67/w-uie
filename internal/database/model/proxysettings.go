@@ -14,6 +14,7 @@ type ProxySettings struct {
 	AnyTLS     *AnyTLSParams    `json:"anytls,omitempty"`
 	ShadowTLS  *ShadowTLSParams `json:"shadowtls,omitempty"`
 	MASQUE     *MASQUEParams    `json:"masque,omitempty"`
+	Mieru      *MieruParams     `json:"mieru,omitempty"`
 }
 
 // ProxySettingsOf is an interface's, empty for one that is no proxy inbound.
@@ -32,6 +33,8 @@ func ProxySettingsOf(i Interface) ProxySettings {
 		out.ShadowTLS = &i.ShadowTLS.V
 	case ProtocolMASQUE:
 		out.MASQUE = &i.MASQUE.V
+	case ProtocolMieru:
+		out.Mieru = &i.Mieru.V
 	}
 	return out
 }
@@ -56,6 +59,9 @@ func (p ProxySettings) Put(i *Interface) {
 	}
 	if p.MASQUE != nil {
 		i.MASQUE = JSON(*p.MASQUE)
+	}
+	if p.Mieru != nil {
+		i.Mieru = JSON(*p.Mieru)
 	}
 }
 

@@ -28,6 +28,7 @@ import (
 	"github.com/abolfazl/w-ui/internal/backend/ikev2driver"
 	"github.com/abolfazl/w-ui/internal/backend/l2tpdriver"
 	"github.com/abolfazl/w-ui/internal/backend/masquedriver"
+	"github.com/abolfazl/w-ui/internal/backend/mierudriver"
 	"github.com/abolfazl/w-ui/internal/backend/occdriver"
 	"github.com/abolfazl/w-ui/internal/backend/ovpndriver"
 	"github.com/abolfazl/w-ui/internal/backend/singboxdriver"
@@ -536,6 +537,7 @@ func registerBackends(log *slog.Logger) {
 	xraydriver.Register()
 	singboxdriver.Register()
 	masquedriver.Register()
+	mierudriver.Register()
 
 	for _, p := range []model.Protocol{model.ProtocolWireGuard, model.ProtocolOpenVPN} {
 		if backend.Supports(p) {

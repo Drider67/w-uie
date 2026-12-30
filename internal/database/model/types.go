@@ -73,6 +73,11 @@ func (j *JSONField[T]) UnmarshalJSON(b []byte) error { return json.Unmarshal(b, 
 // receiver, so they may differ per client; they live here anyway because the
 // panel generates them once per interface.
 type AWGParams struct {
+	// Auto says the profile was drawn by the panel and is re-drawn when the
+	// server or link changes, rather than the operator's own values. False
+	// (or absent on older records) is Manual.
+	Auto bool `json:"auto,omitempty"`
+
 	Jc   int `json:"jc"`   // junk packet count, 3-6
 	Jmin int `json:"jmin"` // min junk size, 40-89
 	Jmax int `json:"jmax"` // max junk size, Jmin+50..250
@@ -408,6 +413,13 @@ func TransportNetwork(name string) string {
 		return "tcp"
 	}
 	return ""
+}
+
+// MieruParams holds interface-scoped Mieru settings.
+//
+// Transport is the network Mieru listens on: "tcp" (default) or "udp".
+type MieruParams struct {
+	Transport string `json:"transport,omitempty"`
 }
 
 // OpenVPNParams holds interface-scoped OpenVPN settings.

@@ -152,7 +152,9 @@ func (m *Manager) Init(dir string, db *gorm.DB) error {
 	}
 	m.stop = make(chan struct{})
 	m.started = true
-	go m.loop()
+	// Services are not started automatically on boot: Mieru is a normal
+	// interface protocol now and DNSTT/site stay off until asked for from
+	// the Services page. Only remember the saved settings.
 	b, err := os.ReadFile(m.path("settings.json"))
 	if os.IsNotExist(err) {
 		return nil
@@ -168,15 +170,7 @@ func (m *Manager) Init(dir string, db *gorm.DB) error {
 		return err
 	}
 	m.cfg = c
-	siteErr := m.startSite(c)
-	proxyErr := m.startProxy(c)
-	if err = errors.Join(siteErr, proxyErr); err != nil {
-		m.problem = err.Error()
-	}
-	if c.Clients && c.Mieru && m.db != nil {
-		go m.clientsTick()
-	}
-	return err
+	return nil
 }
 func (m *Manager) path(file string) string { return filepath.Join(m.dir, file) }
 func (m *Manager) loadSecret() error {

@@ -102,6 +102,11 @@ type CreateInterfaceInput struct {
 	// engine, for a ProtocolMASQUE tunnel.
 	MASQUE *model.MASQUEParams `json:"masque,omitempty"`
 
+	// Mieru is a Mieru inbound this panel serves itself, for a
+	// ProtocolMieru tunnel. Transport may also be sent as the top-level
+	// transport; both are read.
+	Mieru *model.MieruParams `json:"mieru,omitempty"`
+
 	Name         string              `json:"name"`
 	Protocol     model.Protocol      `json:"protocol"`
 	ListenPort   int                 `json:"listenPort"`
@@ -397,6 +402,15 @@ func (s *Interfaces) Create(ctx context.Context, in CreateInterfaceInput) (*mode
 			return nil, err
 		}
 		iface.MASQUE = model.JSON(p)
+	} else if in.Protocol == model.ProtocolMieru {
+		p := model.MieruParams{Transport: "tcp"}
+		if in.Mieru != nil {
+			p = *in.Mieru
+		}
+		if p.Transport == "" {
+			p.Transport = "tcp"
+		}
+		iface.Mieru = model.JSON(p)
 	} else {
 		// Every interface gets its own certificate authority, generated here
 		// rather than by easy-rsa so that the interface row is the only place
@@ -700,6 +714,32 @@ func checkProxyTunnelSettings(in *CreateInterfaceInput) error {
 	} else if in.MASQUE != nil {
 		return invalidField("masque", "MASQUE settings apply to a MASQUE tunnel only")
 	}
+
+	if in.Protocol == model.ProtocolMieru {
+		// Mieru listens on TCP or UDP; 443 by default, where it looks like
+		// ordinary web traffic.
+		if in.ListenPort == 0 {
+			in.ListenPort = 443
+		}
+		if in.Mieru == nil {
+			in.Mieru = &model.MieruParams{}
+		}
+		t := strings.ToLower(strings.TrimSpace(in.Mieru.Transport))
+		if t == "" {
+			t = strings.ToLower(strings.TrimSpace(in.Transport))
+		}
+		if t == "" {
+			t = "tcp"
+		}
+		if t != "tcp" && t != "udp" {
+			return invalidField("transport", "Mieru transport must be tcp or udp, not %q", t)
+		}
+		in.Mieru.Transport = t
+		// Consumed here: checkListenPort refuses transport on other protocols.
+		in.Transport = ""
+	} else if in.Mieru != nil {
+		return invalidField("mieru", "Mieru settings apply to a Mieru tunnel only")
+	}
 	return nil
 }
 
@@ -717,6 +757,11 @@ func checkListenPort(in *CreateInterfaceInput, checkPort, local bool) error {
 		case "", "udp", "tcp":
 		default:
 			return invalidField("transport", "transport must be udp or tcp, not %q", in.Transport)
+		}
+	case model.ProtocolMieru:
+		// Transport was normalized into Mieru settings already.
+		if in.Transport != "" {
+			return invalidField("transport", "transport must be tcp or udp, not %q", in.Transport)
 		}
 	case model.ProtocolWireGuard:
 		if err := checkWireGuardTransport(in.Transport); err != nil {
@@ -1165,6 +1210,9 @@ type UpdateInterfaceInput struct {
 	// certificate the same way, so its customers keep connecting.
 	MASQUE *model.MASQUEParams `json:"masque"`
 
+	// Mieru replaces a Mieru inbound's transport (tcp or udp).
+	Mieru *model.MieruParams `json:"mieru"`
+
 	// The inbound's allowance and lifetime, each a pointer so only what is sent
 	// changes. ExpiresAtMs is a Unix millisecond stamp: nil leaves the expiry,
 	// 0 clears it, a positive value sets it.
@@ -1242,6 +1290,9 @@ func (s *Interfaces) Update(ctx context.Context, id uint, in UpdateInterfaceInpu
 		return nil, err
 	}
 	if err := s.updateMASQUE(iface, in, fields); err != nil {
+		return nil, err
+	}
+	if err := s.updateMieru(iface, in, fields); err != nil {
 		return nil, err
 	}
 	if err := s.updateAllowance(in, fields); err != nil {
@@ -1681,6 +1732,29 @@ func (s *Interfaces) updateMASQUE(iface *model.Interface, in UpdateInterfaceInpu
 	return nil
 }
 
+// updateMieru replaces a Mieru inbound's transport. It is for a Mieru inbound
+// only; the field is refused on any other tunnel.
+func (s *Interfaces) updateMieru(iface *model.Interface, in UpdateInterfaceInput, fields map[string]any) error {
+	if in.Mieru == nil {
+		return nil
+	}
+	if iface.Protocol != model.ProtocolMieru {
+		return invalidField("mieru", "only a Mieru inbound carries Mieru settings")
+	}
+	t := strings.ToLower(strings.TrimSpace(in.Mieru.Transport))
+	if t == "" {
+		t = "tcp"
+	}
+	if t != "tcp" && t != "udp" {
+		return invalidField("transport", "Mieru transport must be tcp or udp, not %q", t)
+	}
+	p := model.MieruParams{Transport: t}
+	if p != iface.Mieru.V {
+		fields["mieru"] = model.JSON(p)
+	}
+	return nil
+}
+
 // updateAllowance applies the inbound's data cap, reset cycle, expiry and
 // preserve-client-traffic flag, each only when sent. A reset cycle changing
 // restarts the period from now, so a tunnel switched to monthly does not reset
@@ -1993,6 +2067,9 @@ func (s *Interfaces) updateTransport(ctx context.Context, iface *model.Interface
 	// operator to work out from support messages.
 	if in.Transport != nil && iface.Protocol == model.ProtocolWireGuard {
 		return nil // updateStealth's
+	}
+	if in.Transport != nil && iface.Protocol == model.ProtocolMieru {
+		return nil // updateMieru's
 	}
 	if in.Transport != nil {
 		want := strings.ToLower(strings.TrimSpace(*in.Transport))
@@ -2370,7 +2447,9 @@ func (s *Interfaces) awgForNew(ctx context.Context, node *model.Node, in CreateI
 		if node.Kind != model.KindLocal && !versionAtLeast(node.Version, 3, 0) {
 			level = AWGClassic // what a panel before 3.0 can write
 		}
-		return s.drawAWGOn(ctx, node.ID, 0, in.MTU, linkMTUOf(node), level)
+		p, err := s.drawAWGOn(ctx, node.ID, 0, in.MTU, linkMTUOf(node), level)
+		p.Auto = true
+		return p, err
 	}
 	p := normalizeAWG(*in.AWG)
 	if err := checkAWG(p, in.MTU); err != nil {
@@ -2424,6 +2503,7 @@ func (s *Interfaces) updateAWG(ctx context.Context, iface *model.Interface, in U
 			return err
 		}
 		p = drawn
+		p.Auto = true
 		if in.AWG != nil {
 			// The packets before the handshake are the operator's choice;
 			// a new draw of the numbers keeps them.

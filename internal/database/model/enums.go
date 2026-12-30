@@ -74,6 +74,11 @@ const (
 	// terminates in the engine and the kernel cannot count it. A device signs in
 	// with HTTP Basic credentials held on its account's Secret.
 	ProtocolMASQUE Protocol = "masque"
+
+	// ProtocolMieru is Mieru: an encrypted proxy over TCP or UDP, served by
+	// the panel's own wui-mita process per inbound. A device signs in with
+	// its own username and password.
+	ProtocolMieru Protocol = "mieru"
 )
 
 // singbox is the set of protocols the panel's own sing-box engine serves.
@@ -106,6 +111,9 @@ func (p Protocol) Valid() bool {
 	case ProtocolMASQUE:
 		// Served by the panel's own MASQUE engine, separate from sing-box.
 		return true
+	case ProtocolMieru:
+		// Served by the panel's own wui-mita process per inbound.
+		return true
 	}
 	return false
 }
@@ -127,7 +135,7 @@ func (p Protocol) IsPPP() bool { return p == ProtocolL2TP || p == ProtocolPPTP }
 // cannot meter it; the driver reports the bytes instead (backend.SelfMetered).
 // This is the model-level truth the driver's capability mirrors.
 func (p Protocol) SelfMetered() bool {
-	return p == ProtocolXrayNative || p.singbox() || p.ByMasque()
+	return p == ProtocolXrayNative || p.singbox() || p.ByMasque() || p == ProtocolMieru
 }
 
 // ByAgent reports whether a protocol's tunnel is carried by the root agent

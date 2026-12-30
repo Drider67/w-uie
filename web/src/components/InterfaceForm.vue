@@ -64,6 +64,8 @@ const defaults = {
   // MASQUE is overlay-addressed like WireGuard: it carries a real subnet the
   // operator sets, and each device is handed an address from it.
   masque: { name: 'masque0', listenPort: 443, subnet: '10.95.0.0/16', mtu: 1280 },
+  // Mieru listens on TCP or UDP; 443 by default.
+  mieru: { name: 'mieru0', listenPort: 443, subnet: '10.96.0.0/16', mtu: 1420 },
 }
 
 // A native xray inbound as the form holds it: the panel draws the Reality keys,
@@ -400,7 +402,7 @@ const form = ref(
         // where it is stored; the scrubbed view keeps it and drops the keys.
         // OpenVPN's udp or tcp; WireGuard's udp, or a stealth transport
         // beside it on a port of its own.
-        transport: props.iface.protocol === 'wireguard' ? props.iface.stealth?.transport || 'udp' : props.iface.openvpn?.transport || 'udp',
+        transport: props.iface.protocol === 'wireguard' ? props.iface.stealth?.transport || 'udp' : props.iface.protocol === 'mieru' ? props.iface.mieru?.transport || 'tcp' : props.iface.openvpn?.transport || 'udp',
         transportPort: props.iface.stealth?.port || '',
         // anchor's, drift's, relay's or bare's name, path and decoy; the
         // transport's keys never leave the server.
@@ -428,9 +430,9 @@ const form = ref(
         // A copy to edit; what is sent is compared with the tunnel's own.
         awg: { ...(props.iface.awg || {}) },
         awgLevel: usesAwg2(props.iface.awg) ? 'modern' : 'classic',
-        // An existing tunnel opens in Manual: its drawn values are on show to
-        // read or adjust, never re-rolled out from under its customers.
-        awgMode: 'manual',
+        // An existing tunnel keeps its saved mode: Auto stays Auto and
+        // Manual stays Manual.
+        awgMode: props.iface.awg?.auto === false ? 'manual' : 'auto',
         // The advanced client-config overrides, blank unless the tunnel sets
         // them. Kept as strings so an empty box reads as "the default".
         wgAdvanced: {
@@ -496,7 +498,7 @@ const busy = ref(false)
 
 // The protocols in the order they are usually chosen, whatever order the
 // server lists them in; one it adds later goes at the end.
-const ORDER = ['wireguard', 'openvpn', 'xray-native', 'hysteria2', 'tuic', 'anytls', 'shadowtls', 'masque', 'openconnect', 'ikev2', 'l2tp', 'pptp']
+const ORDER = ['wireguard', 'openvpn', 'xray-native', 'hysteria2', 'tuic', 'anytls', 'shadowtls', 'masque', 'mieru', 'openconnect', 'ikev2', 'l2tp', 'pptp']
 const rank = (p) => (ORDER.includes(p) ? ORDER.indexOf(p) : ORDER.length)
 const ownProtocols = computed(() => [...(store.meta?.protocols || ['wireguard'])].sort((a, b) => rank(a) - rank(b)))
 // A 3x-ui or Pasarguard node serves what its xray does, not what this panel
@@ -603,6 +605,7 @@ const isSingbox = computed(() => isHysteria2.value || isTuic.value || isAnytls.v
 // keeps the network section) yet self-metered (so it carries the allowance
 // block), with its own small TLS sub-form.
 const isMasque = computed(() => form.value.protocol === 'masque')
+const isMieru = computed(() => form.value.protocol === 'mieru')
 // The whole Sing-box family as the menu groups it: the four sing-box protocols
 // plus MASQUE, which shares the family card and variant selector even though it
 // runs on its own engine for now.
@@ -716,7 +719,7 @@ const showsAwg = computed(() => isWireGuard.value && form.value.mode === 'amnezi
 // relay or bare beside it. The stealth transports read standard WireGuard only;
 // AmneziaWG's packets are its own.
 const wgTransports = computed(() => isWireGuard.value && form.value.mode !== 'amnezia')
-const showsTransport = computed(() => !xrayNode.value && (isOpenVPN.value || wgTransports.value))
+const showsTransport = computed(() => !xrayNode.value && (isOpenVPN.value || isMieru.value || wgTransports.value))
 const stealthChosen = computed(() => wgTransports.value && form.value.transport !== 'udp')
 // anchor, drift, relay and bare share a name, a path and a decoy.
 // drift, relay and bare are behind the operator's front and have
@@ -877,7 +880,7 @@ function chooseProtocol(p) {
   Object.assign(form.value, freeDefaults(p, defaults[p], props.existing))
   if (p !== 'wireguard') form.value.mode = 'standard'
   // Each protocol's transports are its own.
-  form.value.transport = 'udp'
+  form.value.transport = p === 'mieru' ? 'tcp' : 'udp'
   form.value.transportPort = ''
   form.value.ws = wsOf(null)
   form.value.xray = freshXray()
@@ -914,7 +917,12 @@ async function submit() {
       await emit('submit', { name: form.value.name, nodeId: form.value.nodeId, listenPort: form.value.listenPort, xray })
       return
     }
-    await emit('submit', { ...form.value })
+    const payload = { ...form.value }
+    if (payload.protocol === 'mieru') payload.mieru = { transport: payload.transport || 'tcp' }
+    if (payload.awg && payload.protocol === 'wireguard' && payload.mode === 'amnezia') {
+      payload.awg = { ...payload.awg, auto: payload.awgMode === 'auto' }
+    }
+    await emit('submit', payload)
   } finally {
     busy.value = false
   }

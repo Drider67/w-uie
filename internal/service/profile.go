@@ -12,6 +12,7 @@ import (
 	"github.com/abolfazl/w-ui/internal/devguide"
 	"github.com/abolfazl/w-ui/internal/endpoints"
 	"github.com/abolfazl/w-ui/internal/masquelink"
+	"github.com/abolfazl/w-ui/internal/mierulink"
 	"github.com/abolfazl/w-ui/internal/ovpnconf"
 	"github.com/abolfazl/w-ui/internal/sblink"
 	"github.com/abolfazl/w-ui/internal/wgconf"
@@ -152,6 +153,8 @@ func renderProfiles(owner *model.Client, acc *model.Account, iface *model.Interf
 			p = renderSingbox(acc, &at, v)
 		case model.ProtocolMASQUE:
 			p = renderMasque(acc, &at)
+		case model.ProtocolMieru:
+			p = renderMieru(acc, &at)
 		default:
 			return nil, fmt.Errorf("%w: protocol %q", ErrInvalid, iface.Protocol)
 		}
@@ -246,6 +249,21 @@ func renderSingbox(acc *model.Account, iface *model.Interface, v endpoints.HostV
 		Filename: filenameFor(acc) + "-" + string(iface.Protocol) + ".txt",
 		MIMEType: "text/plain; charset=utf-8",
 		Body:     link,
+	}
+}
+
+// renderMieru is the device's mierus:// share link.
+func renderMieru(acc *model.Account, iface *model.Interface) *Profile {
+	link, ok := mierulink.Link(iface, acc, iface.Name)
+	if !ok {
+		return nil
+	}
+	return &Profile{
+		Filename: filenameFor(acc) + "-mieru.txt",
+		MIMEType: "text/plain; charset=utf-8",
+		Body:     link,
+		Username: acc.Username,
+		Secret:   acc.Secret,
 	}
 }
 

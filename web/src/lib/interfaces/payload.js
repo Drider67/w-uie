@@ -149,6 +149,7 @@ export function createPayload(input) {
     // Each protocol's own, only on that protocol: the server refuses them
     // elsewhere rather than ignoring them.
     ...(p === 'openvpn' && input.transport ? { transport: input.transport } : {}),
+    ...(p === 'mieru' ? { mieru: { transport: input.transport || 'tcp' } } : {}),
     ...(p === 'l2tp' && input.psk ? { psk: input.psk } : {}),
     ...(p === 'l2tp' && input.l2tpPlain ? { l2tpPlain: true } : {}),
     ...(p === 'ikev2' ? { ikev2Modes: input.ikev2Modes } : {}),

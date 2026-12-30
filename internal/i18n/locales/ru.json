@@ -2904,5 +2904,6 @@
   "fw.open": "Открытые порты",
   "fw.openNow": "Сейчас открыты в ufw",
   "fw.inbounds": "Порты входящих (открываются автоматически)",
-  "fw.none": "Нет"
+  "fw.none": "Нет",
+  "protocol.mieru": "Mieru"
 }

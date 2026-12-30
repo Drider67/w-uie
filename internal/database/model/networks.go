@@ -25,6 +25,11 @@ func (i Interface) Networks() []string {
 		return []string{"tcp"}
 	case ProtocolXrayNative:
 		return i.Xray.V.Networks()
+	case ProtocolMieru:
+		if i.Mieru.V.Transport == "udp" {
+			return []string{"udp"}
+		}
+		return []string{"tcp"}
 	}
 	return []string{"udp"}
 }
@@ -76,4 +81,6 @@ func (p XrayParams) WantsPanelCert() bool {
 
 // Overlay says a protocol gives its devices addresses of its own. xray and the
 // sing-box ones only relay: the subnet on their row is the panel's bookkeeping.
-func (p Protocol) Overlay() bool { return p != ProtocolXrayNative && !p.BySingbox() }
+func (p Protocol) Overlay() bool {
+	return p != ProtocolXrayNative && !p.BySingbox() && p != ProtocolMieru
+}

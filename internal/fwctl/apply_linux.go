@@ -82,7 +82,6 @@ func Apply(dataDir string, log *slog.Logger) error {
 	st.Enabled = desired.Enabled
 	st.Strict = desired.Strict
 	st.Manual = desired.Manual
-	st.Inbounds = syncInbounds(dataDir, log)
 
 	ufwPath, ufwErr := exec.LookPath("ufw")
 	st.UfwInstalled = ufwErr == nil
@@ -171,6 +170,10 @@ func Apply(dataDir string, log *slog.Logger) error {
 		// No ufw: nothing to change. Say so plainly for the page.
 		st.Error = "ufw is not installed on this server"
 	}
+	// After ufw is enabled: when it was off, fwsync saw no firewall and left
+	// the tunnel ranges out, and the default FORWARD policy then dropped every
+	// tunnel's traffic. Syncing here adds the route/dns rules too.
+	st.Inbounds = syncInbounds(dataDir, log)
 
 	if len(errs) > 0 {
 		msg := errors.Join(errs...).Error()

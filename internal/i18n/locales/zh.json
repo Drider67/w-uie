@@ -2904,5 +2904,6 @@
   "fw.open": "开放端口",
   "fw.openNow": "ufw 当前开放",
   "fw.inbounds": "入站端口（自动开放）",
-  "fw.none": "无"
+  "fw.none": "无",
+  "protocol.mieru": "Mieru"
 }

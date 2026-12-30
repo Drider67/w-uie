@@ -2904,5 +2904,6 @@
   "fw.open": "Open ports",
   "fw.openNow": "Open in ufw now",
   "fw.inbounds": "Inbound ports (opened automatically)",
-  "fw.none": "None"
+  "fw.none": "None",
+  "protocol.mieru": "Mieru"
 }

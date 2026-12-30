@@ -552,6 +552,16 @@ func (s *Clients) buildAccount(client *model.Client, iface *model.Interface, nam
 		}
 		acc.Secret = key
 
+	case model.ProtocolMieru:
+		// A Mieru device signs in with its own username and password, the
+		// same shape as OpenVPN's credentials.
+		secret, err := ovpnconf.NewSecret(16)
+		if err != nil {
+			return nil, err
+		}
+		acc.Username = fmt.Sprintf("s%d-%s", client.ID, slug(name))
+		acc.Secret = secret
+
 	case model.ProtocolMASQUE:
 		// A MASQUE device signs in with HTTP Basic credentials: its MasqueName
 		// and this Secret as the password. Unlike the self-metered proxies above,

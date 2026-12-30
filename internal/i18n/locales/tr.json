@@ -2904,5 +2904,6 @@
   "fw.open": "Açık portlar",
   "fw.openNow": "Şu an ufw’de açık",
   "fw.inbounds": "Gelen portlar (otomatik açılır)",
-  "fw.none": "Yok"
+  "fw.none": "Yok",
+  "protocol.mieru": "Mieru"
 }
