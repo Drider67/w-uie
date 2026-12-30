@@ -155,7 +155,7 @@ func (s *Clients) rotateKeysRaw(ctx context.Context, clientID uint, in RotateInp
 			}
 			out = append(out, fresh{id: a.ID, wg: true, stealth: secret,
 				private: pair.Private.String(), public: pair.Public.String(), preshared: pair.Preshared.String()})
-		case model.ProtocolOpenVPN, model.ProtocolL2TP, model.ProtocolPPTP, model.ProtocolIKEv2, model.ProtocolOpenConnect, model.ProtocolMieru:
+		case model.ProtocolOpenVPN, model.ProtocolL2TP, model.ProtocolPPTP, model.ProtocolIKEv2, model.ProtocolOpenConnect, model.ProtocolMieru, model.ProtocolDNSTT:
 			secret, err := ovpnconf.NewSecret(16)
 			if err != nil {
 				return 0, err

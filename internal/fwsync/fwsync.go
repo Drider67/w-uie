@@ -106,7 +106,7 @@ func ForInterfaces(ifaces []model.Interface) []Rule {
 		}
 		// Every tunnel that has customers' traffic pass through this server. A
 		// proxy's comes out of the proxy itself, and is not passed on.
-		if i.Protocol != model.ProtocolXray && i.Protocol != model.ProtocolXrayNative && !i.Protocol.BySingbox() && i.Protocol != model.ProtocolMieru {
+		if i.Protocol != model.ProtocolXray && i.Protocol != model.ProtocolXrayNative && !i.Protocol.BySingbox() && i.Protocol != model.ProtocolMieru && i.Protocol != model.ProtocolDNSTT {
 			if p, err := netip.ParsePrefix(strings.TrimSpace(i.Subnet)); err == nil {
 				from := p.Masked().String()
 				add(Rule{Proto: "route", From: from}, Rule{Proto: "dns", From: from})
@@ -144,7 +144,7 @@ func ForInterfaces(ifaces []model.Interface) []Rule {
 		case model.ProtocolPPTP:
 			add(Rule{Proto: "tcp", Port: l2tpconf.PortPPTP}, Rule{Proto: "gre"})
 		case model.ProtocolXrayNative, model.ProtocolHysteria2, model.ProtocolTUIC,
-			model.ProtocolAnyTLS, model.ProtocolShadowTLS, model.ProtocolMASQUE, model.ProtocolMieru:
+			model.ProtocolAnyTLS, model.ProtocolShadowTLS, model.ProtocolMASQUE, model.ProtocolMieru, model.ProtocolDNSTT:
 			// A proxy inbound, on what it listens on. One bound to this
 			// machine alone stands behind something here that is let in.
 			if i.Protocol == model.ProtocolXrayNative && i.Xray.V.ListensLocally() {

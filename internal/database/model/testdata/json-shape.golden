@@ -59,6 +59,7 @@ Interface
 	anytls model.JSONField[github.com/abolfazl/w-ui/internal/database/model.AnyTLSParams] omitzero
 	shadowtls model.JSONField[github.com/abolfazl/w-ui/internal/database/model.ShadowTLSParams] omitzero
 	mieru model.JSONField[github.com/abolfazl/w-ui/internal/database/model.MieruParams] omitzero
+	dnstt model.JSONField[github.com/abolfazl/w-ui/internal/database/model.DNSTTParams] omitzero
 	masque model.JSONField[github.com/abolfazl/w-ui/internal/database/model.MASQUEParams] omitzero
 	dataLimitBytes uint64
 	usedBytes uint64
@@ -422,6 +423,10 @@ JSONField[github.com/abolfazl/w-ui/internal/database/model.MieruParams]
 	V model.MieruParams
 MieruParams
 	transport string omitempty
+JSONField[github.com/abolfazl/w-ui/internal/database/model.DNSTTParams]
+	V model.DNSTTParams
+DNSTTParams
+	zone string omitempty
 JSONField[github.com/abolfazl/w-ui/internal/database/model.MASQUEParams]
 	V model.MASQUEParams
 MASQUEParams

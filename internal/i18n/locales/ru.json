@@ -2905,5 +2905,8 @@
   "fw.openNow": "Сейчас открыты в ufw",
   "fw.inbounds": "Порты входящих (открываются автоматически)",
   "fw.none": "Нет",
-  "protocol.mieru": "Mieru"
+  "protocol.mieru": "Mieru",
+  "protocol.dnstt": "DNSTT",
+  "interface.dnsttZone": "Домен DNS (зона)",
+  "interface.dnsttZoneHint": "Домен, делегированный этому серверу NS-записью. Клиенты строят туннель через этот домен."
 }

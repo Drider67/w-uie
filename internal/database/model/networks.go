@@ -30,6 +30,8 @@ func (i Interface) Networks() []string {
 			return []string{"udp"}
 		}
 		return []string{"tcp"}
+	case ProtocolDNSTT:
+		return []string{"udp"}
 	}
 	return []string{"udp"}
 }
@@ -82,5 +84,5 @@ func (p XrayParams) WantsPanelCert() bool {
 // Overlay says a protocol gives its devices addresses of its own. xray and the
 // sing-box ones only relay: the subnet on their row is the panel's bookkeeping.
 func (p Protocol) Overlay() bool {
-	return p != ProtocolXrayNative && !p.BySingbox() && p != ProtocolMieru
+	return p != ProtocolXrayNative && !p.BySingbox() && p != ProtocolMieru && p != ProtocolDNSTT
 }

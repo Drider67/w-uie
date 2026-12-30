@@ -79,6 +79,12 @@ const (
 	// the panel's own wui-mita process per inbound. A device signs in with
 	// its own username and password.
 	ProtocolMieru Protocol = "mieru"
+
+	// ProtocolDNSTT is DNSTT: a TCP tunnel carried inside DNS queries, served
+	// by the panel's own wui-dnstt-server process per inbound. Its inner proxy
+	// is a Mieru listener on the loopback, so a device signs in with its own
+	// username and password, like Mieru.
+	ProtocolDNSTT Protocol = "dnstt"
 )
 
 // singbox is the set of protocols the panel's own sing-box engine serves.
@@ -111,8 +117,8 @@ func (p Protocol) Valid() bool {
 	case ProtocolMASQUE:
 		// Served by the panel's own MASQUE engine, separate from sing-box.
 		return true
-	case ProtocolMieru:
-		// Served by the panel's own wui-mita process per inbound.
+	case ProtocolMieru, ProtocolDNSTT:
+		// Served by the panel's own wui-mita and wui-dnstt-server processes.
 		return true
 	}
 	return false
@@ -135,7 +141,7 @@ func (p Protocol) IsPPP() bool { return p == ProtocolL2TP || p == ProtocolPPTP }
 // cannot meter it; the driver reports the bytes instead (backend.SelfMetered).
 // This is the model-level truth the driver's capability mirrors.
 func (p Protocol) SelfMetered() bool {
-	return p == ProtocolXrayNative || p.singbox() || p.ByMasque() || p == ProtocolMieru
+	return p == ProtocolXrayNative || p.singbox() || p.ByMasque() || p == ProtocolMieru || p == ProtocolDNSTT
 }
 
 // ByAgent reports whether a protocol's tunnel is carried by the root agent

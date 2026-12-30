@@ -2905,5 +2905,8 @@
   "fw.openNow": "Şu an ufw’de açık",
   "fw.inbounds": "Gelen portlar (otomatik açılır)",
   "fw.none": "Yok",
-  "protocol.mieru": "Mieru"
+  "protocol.mieru": "Mieru",
+  "protocol.dnstt": "DNSTT",
+  "interface.dnsttZone": "DNS alan adı (zone)",
+  "interface.dnsttZoneHint": "NS kaydıyla bu sunucuya devredilen alan adı. İstemciler tüneli bu alan adı üzerinden kurar."
 }

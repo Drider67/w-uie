@@ -27,6 +27,7 @@ import (
 	"github.com/abolfazl/w-ui/internal/backend"
 	"github.com/abolfazl/w-ui/internal/database"
 	"github.com/abolfazl/w-ui/internal/database/model"
+	"github.com/abolfazl/w-ui/internal/dnsttlink"
 	"github.com/abolfazl/w-ui/internal/fault"
 	"github.com/abolfazl/w-ui/internal/ipam"
 	"github.com/abolfazl/w-ui/internal/l2tpconf"
@@ -106,6 +107,10 @@ type CreateInterfaceInput struct {
 	// ProtocolMieru tunnel. Transport may also be sent as the top-level
 	// transport; both are read.
 	Mieru *model.MieruParams `json:"mieru,omitempty"`
+
+	// DNSTT is a DNSTT DNS tunnel this panel serves itself, for a
+	// ProtocolDNSTT tunnel. Its zone is the delegated DNS domain.
+	DNSTT *model.DNSTTParams `json:"dnstt,omitempty"`
 
 	Name         string              `json:"name"`
 	Protocol     model.Protocol      `json:"protocol"`
@@ -411,6 +416,16 @@ func (s *Interfaces) Create(ctx context.Context, in CreateInterfaceInput) (*mode
 			p.Transport = "tcp"
 		}
 		iface.Mieru = model.JSON(p)
+	} else if in.Protocol == model.ProtocolDNSTT {
+		p := model.DNSTTParams{}
+		if in.DNSTT != nil {
+			p = *in.DNSTT
+		}
+		p.Zone = strings.ToLower(strings.TrimSpace(p.Zone))
+		if p.Zone == "" {
+			p.Zone = dnsttlink.DefaultZone()
+		}
+		iface.DNSTT = model.JSON(p)
 	} else {
 		// Every interface gets its own certificate authority, generated here
 		// rather than by easy-rsa so that the interface row is the only place
@@ -740,7 +755,52 @@ func checkProxyTunnelSettings(in *CreateInterfaceInput) error {
 	} else if in.Mieru != nil {
 		return invalidField("mieru", "Mieru settings apply to a Mieru tunnel only")
 	}
+
+	if in.Protocol == model.ProtocolDNSTT {
+		// DNSTT arrives as DNS queries on UDP; 53 by default, where an NS
+		// record for the delegated domain reaches it.
+		if in.ListenPort == 0 {
+			in.ListenPort = 53
+		}
+		if in.DNSTT == nil {
+			in.DNSTT = &model.DNSTTParams{}
+		}
+		in.DNSTT.Zone = strings.ToLower(strings.TrimSpace(in.DNSTT.Zone))
+		if in.DNSTT.Zone == "" {
+			in.DNSTT.Zone = dnsttlink.DefaultZone()
+		}
+		if !validDNSTTZone(in.DNSTT.Zone) {
+			return invalidField("dnstt", "the DNSTT domain (zone) must be a domain name, like t.example.com")
+		}
+		// DNSTT is UDP only; the field is cleared so checkListenPort does not
+		// read it as another protocol's transport choice.
+		if in.Transport != "" && !strings.EqualFold(strings.TrimSpace(in.Transport), "udp") {
+			return invalidField("transport", "DNSTT uses UDP only")
+		}
+		in.Transport = ""
+	} else if in.DNSTT != nil {
+		return invalidField("dnstt", "DNSTT settings apply to a DNSTT tunnel only")
+	}
 	return nil
+}
+
+// validDNSTTZone reports whether z is a DNS domain name a DNSTT tunnel can be
+// delegated.
+func validDNSTTZone(z string) bool {
+	if z == "" || len(z) > 253 || !strings.Contains(z, ".") {
+		return false
+	}
+	for _, label := range strings.Split(z, ".") {
+		if label == "" || len(label) > 63 || strings.HasPrefix(label, "-") || strings.HasSuffix(label, "-") {
+			return false
+		}
+		for _, r := range label {
+			if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // checkListenPort checks the tunnel's port and transport, and, on this
@@ -1213,6 +1273,9 @@ type UpdateInterfaceInput struct {
 	// Mieru replaces a Mieru inbound's transport (tcp or udp).
 	Mieru *model.MieruParams `json:"mieru"`
 
+	// DNSTT replaces a DNSTT inbound's settings (its delegated domain).
+	DNSTT *model.DNSTTParams `json:"dnstt"`
+
 	// The inbound's allowance and lifetime, each a pointer so only what is sent
 	// changes. ExpiresAtMs is a Unix millisecond stamp: nil leaves the expiry,
 	// 0 clears it, a positive value sets it.
@@ -1293,6 +1356,9 @@ func (s *Interfaces) Update(ctx context.Context, id uint, in UpdateInterfaceInpu
 		return nil, err
 	}
 	if err := s.updateMieru(iface, in, fields); err != nil {
+		return nil, err
+	}
+	if err := s.updateDNSTT(iface, in, fields); err != nil {
 		return nil, err
 	}
 	if err := s.updateAllowance(in, fields); err != nil {
@@ -1751,6 +1817,26 @@ func (s *Interfaces) updateMieru(iface *model.Interface, in UpdateInterfaceInput
 	p := model.MieruParams{Transport: t}
 	if p != iface.Mieru.V {
 		fields["mieru"] = model.JSON(p)
+	}
+	return nil
+}
+
+// updateDNSTT replaces a DNSTT inbound's delegated domain. It is for a DNSTT
+// inbound only; the field is refused on any other tunnel.
+func (s *Interfaces) updateDNSTT(iface *model.Interface, in UpdateInterfaceInput, fields map[string]any) error {
+	if in.DNSTT == nil {
+		return nil
+	}
+	if iface.Protocol != model.ProtocolDNSTT {
+		return invalidField("dnstt", "only a DNSTT inbound carries DNSTT settings")
+	}
+	zone := strings.ToLower(strings.TrimSpace(in.DNSTT.Zone))
+	if !validDNSTTZone(zone) {
+		return invalidField("dnstt", "the DNSTT domain (zone) must be a domain name, like t.example.com")
+	}
+	p := model.DNSTTParams{Zone: zone}
+	if p != iface.DNSTT.V {
+		fields["dnstt"] = model.JSON(p)
 	}
 	return nil
 }

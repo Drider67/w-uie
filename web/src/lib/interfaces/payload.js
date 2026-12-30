@@ -150,6 +150,7 @@ export function createPayload(input) {
     // elsewhere rather than ignoring them.
     ...(p === 'openvpn' && input.transport ? { transport: input.transport } : {}),
     ...(p === 'mieru' ? { mieru: { transport: input.transport || 'tcp' } } : {}),
+    ...(p === 'dnstt' ? { dnstt: { zone: (input.dnstt?.zone || '').trim() } } : {}),
     ...(p === 'l2tp' && input.psk ? { psk: input.psk } : {}),
     ...(p === 'l2tp' && input.l2tpPlain ? { l2tpPlain: true } : {}),
     ...(p === 'ikev2' ? { ikev2Modes: input.ikev2Modes } : {}),

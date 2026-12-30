@@ -25,6 +25,7 @@ import (
 
 	"github.com/abolfazl/w-ui/internal/api"
 	"github.com/abolfazl/w-ui/internal/backend"
+	"github.com/abolfazl/w-ui/internal/backend/dnsttdriver"
 	"github.com/abolfazl/w-ui/internal/backend/ikev2driver"
 	"github.com/abolfazl/w-ui/internal/backend/l2tpdriver"
 	"github.com/abolfazl/w-ui/internal/backend/masquedriver"
@@ -538,6 +539,7 @@ func registerBackends(log *slog.Logger) {
 	singboxdriver.Register()
 	masquedriver.Register()
 	mierudriver.Register()
+	dnsttdriver.Register()
 
 	for _, p := range []model.Protocol{model.ProtocolWireGuard, model.ProtocolOpenVPN} {
 		if backend.Supports(p) {

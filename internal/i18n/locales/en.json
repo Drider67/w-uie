@@ -2905,5 +2905,8 @@
   "fw.openNow": "Open in ufw now",
   "fw.inbounds": "Inbound ports (opened automatically)",
   "fw.none": "None",
-  "protocol.mieru": "Mieru"
+  "protocol.mieru": "Mieru",
+  "protocol.dnstt": "DNSTT",
+  "interface.dnsttZone": "DNS domain (zone)",
+  "interface.dnsttZoneHint": "The domain delegated to this server by an NS record. Clients build the tunnel through this domain."
 }

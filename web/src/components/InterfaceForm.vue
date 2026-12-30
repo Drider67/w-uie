@@ -66,6 +66,8 @@ const defaults = {
   masque: { name: 'masque0', listenPort: 443, subnet: '10.95.0.0/16', mtu: 1280 },
   // Mieru listens on TCP or UDP; 443 by default.
   mieru: { name: 'mieru0', listenPort: 443, subnet: '10.96.0.0/16', mtu: 1420 },
+  // DNSTT arrives as DNS queries on UDP; 53 by default.
+  dnstt: { name: 'dnstt0', listenPort: 53, subnet: '10.97.0.0/16', mtu: 1420 },
 }
 
 // A native xray inbound as the form holds it: the panel draws the Reality keys,
@@ -427,6 +429,8 @@ const form = ref(
         shadowtls: shadowtlsForm(props.iface.protocol === 'shadowtls' ? props.iface.shadowtls : null),
         // The MASQUE inbound as the form holds it; fresh for any other protocol.
         masque: masqueForm(props.iface.protocol === 'masque' ? props.iface.masque : null),
+        // The DNSTT inbound's delegated domain; blank for any other protocol.
+        dnstt: { zone: props.iface.protocol === 'dnstt' ? props.iface.dnstt?.zone || '' : '' },
         // A copy to edit; what is sent is compared with the tunnel's own.
         awg: { ...(props.iface.awg || {}) },
         awgLevel: usesAwg2(props.iface.awg) ? 'modern' : 'classic',
@@ -478,6 +482,7 @@ const form = ref(
         anytls: freshAnytls(),
         shadowtls: freshShadowtls(),
         masque: freshMasque(),
+        dnstt: { zone: '' },
         // Drawn by the panel for this server the moment AmneziaWG is chosen.
         awg: null,
         awgLevel: 'modern',
@@ -498,7 +503,7 @@ const busy = ref(false)
 
 // The protocols in the order they are usually chosen, whatever order the
 // server lists them in; one it adds later goes at the end.
-const ORDER = ['wireguard', 'openvpn', 'xray-native', 'hysteria2', 'tuic', 'anytls', 'shadowtls', 'masque', 'mieru', 'openconnect', 'ikev2', 'l2tp', 'pptp']
+const ORDER = ['wireguard', 'openvpn', 'xray-native', 'hysteria2', 'tuic', 'anytls', 'shadowtls', 'masque', 'mieru', 'dnstt', 'openconnect', 'ikev2', 'l2tp', 'pptp']
 const rank = (p) => (ORDER.includes(p) ? ORDER.indexOf(p) : ORDER.length)
 const ownProtocols = computed(() => [...(store.meta?.protocols || ['wireguard'])].sort((a, b) => rank(a) - rank(b)))
 // A 3x-ui or Pasarguard node serves what its xray does, not what this panel
@@ -606,6 +611,7 @@ const isSingbox = computed(() => isHysteria2.value || isTuic.value || isAnytls.v
 // block), with its own small TLS sub-form.
 const isMasque = computed(() => form.value.protocol === 'masque')
 const isMieru = computed(() => form.value.protocol === 'mieru')
+const isDnstt = computed(() => form.value.protocol === 'dnstt')
 // The whole Sing-box family as the menu groups it: the four sing-box protocols
 // plus MASQUE, which shares the family card and variant selector even though it
 // runs on its own engine for now.
@@ -889,6 +895,7 @@ function chooseProtocol(p) {
   form.value.anytls = freshAnytls()
   form.value.shadowtls = freshShadowtls()
   form.value.masque = freshMasque()
+  form.value.dnstt = { zone: '' }
 }
 
 const fieldError = ref('')
@@ -919,6 +926,7 @@ async function submit() {
     }
     const payload = { ...form.value }
     if (payload.protocol === 'mieru') payload.mieru = { transport: payload.transport || 'tcp' }
+    if (payload.protocol === 'dnstt') payload.dnstt = { zone: (payload.dnstt?.zone || '').trim() }
     if (payload.awg && payload.protocol === 'wireguard' && payload.mode === 'amnezia') {
       payload.awg = { ...payload.awg, auto: payload.awgMode === 'auto' }
     }
@@ -1037,6 +1045,20 @@ defineExpose({ showError })
                 </label>
                 <p v-if="fieldName === 'endpointHost'" class="field-error" role="alert">{{ fieldError }}</p>
                 <p v-else class="field-hint">{{ t('interface.endpointSub') }}</p>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="isDnstt" class="arow16">
+            <div class="acol24">
+              <div class="aform-item">
+                <label class="aform-label required" for="if-dnstt-zone">{{ t('interface.dnsttZone') }} <HelpTip :text="t('interface.dnsttZoneHint')" /></label>
+                <label class="ainput block has-ic" :class="{ invalid: fieldName === 'dnstt' }">
+                  <span class="in-ic"><AntIcon name="GlobalOutlined" /></span>
+                  <input id="if-dnstt-zone" v-model.trim="form.dnstt.zone" data-field="dnstt" class="ltr" placeholder="t.example.com" required @input="clearError('dnstt')" />
+                </label>
+                <p v-if="fieldName === 'dnstt'" class="field-error" role="alert">{{ fieldError }}</p>
+                <p v-else class="field-hint">{{ t('interface.dnsttZoneHint') }}</p>
               </div>
             </div>
           </div>

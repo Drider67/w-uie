@@ -422,6 +422,14 @@ type MieruParams struct {
 	Transport string `json:"transport,omitempty"`
 }
 
+// DNSTTParams holds interface-scoped DNSTT settings.
+//
+// Zone is the DNS domain delegated to this server (an NS record pointing at
+// it). Clients use it as the tunnel's domain.
+type DNSTTParams struct {
+	Zone string `json:"zone,omitempty"`
+}
+
 // OpenVPNParams holds interface-scoped OpenVPN settings.
 //
 // The panel runs OpenVPN in credential-only mode: verify-client-cert none plus

@@ -6,7 +6,7 @@ import { exportable } from './rows.js'
 // other, so a form field of the UI's own must never reach it.
 const SERVER = new Set(['xray', 'name', 'protocol', 'listenPort', 'subnet', 'endpointHost', 'mtu', 'dns', 'natInterface', 'mode',
   'nodeId', 'transport', 'enabled', 'psk', 'l2tpPlain', 'ikev2Modes', 'openconnect', 'awg', 'awgLevel', 'wgAdvanced',
-  'transportPort', 'transportWs', 'xrayNative', 'hysteria2', 'tuic', 'anytls', 'shadowtls', 'masque', 'mieru',
+  'transportPort', 'transportWs', 'xrayNative', 'hysteria2', 'tuic', 'anytls', 'shadowtls', 'masque', 'mieru', 'dnstt',
   'dataLimitBytes', 'resetCycle', 'expiresAtMs', 'preserveClientTraffic'])
 
 // The form as InterfaceForm.vue opens it for a new tunnel, every field set.
@@ -15,7 +15,7 @@ const form = (over) => ({
   dns: '1.1.1.1', natInterface: 'eth0', mode: 'standard', nodeId: 0, transport: 'udp', transportPort: '',
   ws: { host: '', path: '', decoy: '' }, psk: 'k', l2tpPlain: true, ikev2Modes: ['eap'],
   oc: { dtls: true, camouflage: true, camouflageSecret: '', usePanelCert: true },
-  awg: null, awgLevel: 'modern', awgMode: 'auto',
+  awg: null, awgLevel: 'modern', awgMode: 'auto', dnstt: { zone: 't.example.com' },
   wgAdvanced: { keepalive: '25', allowedIps: '', mtu: '', postUp: '', postDown: '' }, enabled: true, ...over,
 })
 
@@ -26,6 +26,8 @@ const cases = {
   'amneziawg, manual': { mode: 'amnezia', awgMode: 'manual', awg: { jc: 4 } },
   'openvpn udp': { protocol: 'openvpn', mode: '' },
   'openvpn tcp': { protocol: 'openvpn', transport: 'tcp', mode: '' },
+  mieru: { protocol: 'mieru', mode: '' },
+  dnstt: { protocol: 'dnstt', mode: '' },
   l2tp: { protocol: 'l2tp' },
   ikev2: { protocol: 'ikev2' },
   openconnect: { protocol: 'openconnect' },

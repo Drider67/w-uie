@@ -10,6 +10,7 @@ import (
 	"github.com/abolfazl/w-ui/internal/backend/occdriver"
 	"github.com/abolfazl/w-ui/internal/database/model"
 	"github.com/abolfazl/w-ui/internal/devguide"
+	"github.com/abolfazl/w-ui/internal/dnsttlink"
 	"github.com/abolfazl/w-ui/internal/endpoints"
 	"github.com/abolfazl/w-ui/internal/masquelink"
 	"github.com/abolfazl/w-ui/internal/mierulink"
@@ -155,6 +156,8 @@ func renderProfiles(owner *model.Client, acc *model.Account, iface *model.Interf
 			p = renderMasque(acc, &at)
 		case model.ProtocolMieru:
 			p = renderMieru(acc, &at)
+		case model.ProtocolDNSTT:
+			p = renderDNSTT(acc, &at)
 		default:
 			return nil, fmt.Errorf("%w: protocol %q", ErrInvalid, iface.Protocol)
 		}
@@ -262,6 +265,22 @@ func renderMieru(acc *model.Account, iface *model.Interface) *Profile {
 		Filename: filenameFor(acc) + "-mieru.txt",
 		MIMEType: "text/plain; charset=utf-8",
 		Body:     link,
+		Username: acc.Username,
+		Secret:   acc.Secret,
+	}
+}
+
+// renderDNSTT is the device's DNSTT profile: the tunnel's domain, public key
+// and inner Mieru port beside the device's own Mieru sign-in.
+func renderDNSTT(acc *model.Account, iface *model.Interface) *Profile {
+	body, ok := dnsttlink.Profile(iface, acc, iface.Name)
+	if !ok {
+		return nil
+	}
+	return &Profile{
+		Filename: filenameFor(acc) + "-dnstt.txt",
+		MIMEType: "text/plain; charset=utf-8",
+		Body:     body,
 		Username: acc.Username,
 		Secret:   acc.Secret,
 	}

@@ -376,6 +376,9 @@ type Interface struct {
 	// Mieru is a Mieru proxy inbound this panel serves itself.
 	Mieru JSONField[MieruParams] `gorm:"type:text;column:mieru" json:"mieru,omitzero"`
 
+	// DNSTT is a DNSTT DNS tunnel this panel serves itself.
+	DNSTT JSONField[DNSTTParams] `gorm:"type:text;column:dnstt" json:"dnstt,omitzero"`
+
 	// MASQUE is a MASQUE (CONNECT-IP over HTTP/3) inbound this panel serves
 	// through its own MASQUE engine, separate from sing-box. Overlay-addressed
 	// like WireGuard yet metered in userspace. Left out of the stored row when

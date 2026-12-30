@@ -18,7 +18,7 @@ import (
 // makes them, and each WireGuard file as a wireguard:// link, which they all
 // import, and a sing-box inbound's hysteria2://, tuic:// or anytls://. What has
 // no link form -- OpenVPN, L2TP, PPTP, IKEv2, OpenConnect, AmneziaWG, ShadowTLS,
-// MASQUE -- stays on the customer's page and in the other formats.
+// MASQUE, DNSTT -- stays on the customer's page and in the other formats.
 
 // ErrNoLinks is a proxy app asking for a customer none of whose files has a
 // link form. An empty list is not an answer to give it: the app takes it as

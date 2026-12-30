@@ -59,7 +59,7 @@ run_wizard() {
     die() { printf 'DIED: %s\n' "$*"; exit 9; }
 
     configure >/dev/null 2>&1
-    printf 'SUB=%s\nDB=%s\n' "$SUB_PORT" "$DB_DRIVER"
+    printf 'SUB=%s\nDB=%s\nDNSTT=%s\n' "$SUB_PORT" "$DB_DRIVER" "$DNSTT_DOMAIN"
     printf 'PORT=%s\nUSER=%s\nPASS=%s\nBASE=%s\nMODE=%s\nDOMAIN=%s\nEMAIL=%s\nCERT=%s\nLISTEN=%s\nOVPN=%s\nAWG=%s\n' \
       "$PANEL_PORT" "$ADMIN_USER" "$ADMIN_PASS" "$BASE_PATH" "$TLS_MODE" "$ACME_DOMAIN" \
       "$ACME_EMAIL" "$TLS_CERT" "$LISTEN_ADDR" "$WANT_OPENVPN" "$WANT_AMNEZIA"
@@ -68,10 +68,10 @@ run_wizard() {
   )
 }
 
-# Ten blank lines: port? subscription port? path? credentials? database?
+# Eleven blank lines: port? subscription port? path? credentials? database?
 # certificate (2: the address)? is that the address? ipv6? every protocol?
-# confirm?
-ALL_DEFAULT=$'\n\n\n\n\n\n\n\n\n\n'
+# DNSTT domain? confirm?
+ALL_DEFAULT=$'\n\n\n\n\n\n\n\n\n\n\n'
 
 echo
 echo "── pressing enter through everything leaves nothing guessable ─────────"
@@ -121,6 +121,7 @@ Sup3rSecret!
 panel.example.com
 me@example.com
 y
+t.example.com
 y")
 check "the port they asked for"     "8443"              "$(field PORT "$out")"
 check "the subscription port they asked for" "9443"     "$(field SUB "$out")"
@@ -129,6 +130,7 @@ check "the name they asked for"     "operator"          "$(field USER "$out")"
 check "the password they asked for" "Sup3rSecret!"      "$(field PASS "$out")"
 check "a certificate for the domain" "acme"             "$(field MODE "$out")"
 check "the domain"                  "panel.example.com" "$(field DOMAIN "$out")"
+check "the DNSTT domain they asked for" "t.example.com" "$(field DNSTT "$out")"
 
 echo
 echo "── choosing the port and pressing enter still gives a random one ──────"
@@ -154,7 +156,7 @@ n
 4
 n
 y
-y
+
 y" 'BUSY_PORT=2096')
 check "moved off the busy port" "9000" "$(field PORT "$out")"
 
@@ -169,6 +171,7 @@ n
 4
 n
 y
+
 y")
 check "a blank path means the root" "" "$(field BASE "$out")"
 
@@ -182,6 +185,7 @@ n
 4
 y
 y
+
 y")
 check "binds to the loopback when asked"  "127.0.0.1" "$(field LISTEN "$out")"
 out=$(run_wizard "n
@@ -192,6 +196,7 @@ n
 4
 n
 y
+
 y")
 check "and to every interface when not"   "0.0.0.0"   "$(field LISTEN "$out")"
 
@@ -218,6 +223,7 @@ not-a-domain
 panel.example.org
 
 y
+
 y")
 check "invalid ports rejected"  "2096"              "$(field PORT "$out")"
 check "the panel's own port refused for subscriptions" "7001" "$(field SUB "$out")"
@@ -241,6 +247,7 @@ matching-one
 4
 n
 y
+
 y")
 check "the confirmed password is the one kept" "matching-one" "$(field PASS "$out")"
 
@@ -258,6 +265,7 @@ longenough1
 4
 n
 y
+
 y")
 check "short password rejected, long one kept" "longenough1" "$(field PASS "$out")"
 
@@ -279,7 +287,7 @@ out=$(
   set +e
   # shellcheck disable=SC1091
   WUI_LIB_ONLY=1 source "$WORK/lib.sh" >/dev/null 2>&1
-  printf '1\nn\nn\nn\nn\n1\n4\nn\ny\nn\n' >"$WORK/answers"
+  printf '1\nn\nn\nn\nn\n1\n4\nn\ny\n\nn\n' >"$WORK/answers"
   open_tty() { INTERACTIVE=1; exec 3<"$WORK/answers"; }
   public_ip() { printf '203.0.113.5'; }
   have() { return 1; }
@@ -363,6 +371,7 @@ y
 y
 n
 n
+
 y")
 check "each protocol as answered" "1001100" "$(field PROTOS "$out")"
 
@@ -376,6 +385,7 @@ n
 4
 n
 y
+
 y" 'WANT_OPENCONNECT=0; WANT_PPTP=0')
 check "the flags still hold" "1111001" "$(field PROTOS "$out")"
 
@@ -410,7 +420,7 @@ run_auto() {
 echo
 echo "── automatic: enter through everything, and nothing is left to choose ─"
 # mode (2 by default)? database? domain? certificate for the address?
-out=$(run_auto $'\n\n\n\n')
+out=$(run_auto $'\n\n\n\n\n')
 check "enter at the first question is the automatic install" "auto" "$(field INSTALL "$out")"
 check "SQLite by default"                        "sqlite"      "$(field DB "$out")"
 check "a certificate for the address by default" "ip"          "$(field MODE "$out")"
@@ -425,11 +435,11 @@ truth "a subscription port beside the panel's"   "$([[ "$sub" =~ ^[0-9]+$ && "$s
 check "OpenVPN installed"   "1" "$(field OVPN "$out")"
 check "AmneziaWG installed" "1" "$(field AWG "$out")"
 check "every protocol installed, without a question" "1111111" "$(field PROTOS "$out")"
-check "no question beyond the three was asked" "SENTINEL," "$(field LEFT "$out")"
+check "no question beyond the automatic ones was asked" "SENTINEL," "$(field LEFT "$out")"
 
 echo
 echo "── automatic: PostgreSQL and a domain that points here ────────────────"
-out=$(run_auto $'2\n2\npanel.example.com\n')
+out=$(run_auto $'2\n2\npanel.example.com\n\n')
 check "PostgreSQL"                 "postgres"          "$(field DB "$out")"
 check "a certificate for it"       "acme"              "$(field MODE "$out")"
 check "the domain"                 "panel.example.com" "$(field DOMAIN "$out")"
@@ -437,30 +447,30 @@ check "and nothing more was asked" "SENTINEL,"         "$(field LEFT "$out")"
 
 echo
 echo "── automatic: a domain that does not point here is said at once ───────"
-out=$(run_auto $'2\n1\npanel.example.org\nn\n\nn\n')
+out=$(run_auto $'2\n1\npanel.example.org\nn\n\nn\n\n')
 check "not taken without asking; blank, then no certificate" "none" "$(field MODE "$out")"
 check "no domain kept"                                        ""     "$(field DOMAIN "$out")"
-out=$(run_auto $'2\n1\npanel.example.org\ny\n')
+out=$(run_auto $'2\n1\npanel.example.org\ny\n\n')
 check "taken when the operator says go ahead" "acme"              "$(field MODE "$out")"
 check "the domain"                            "panel.example.org" "$(field DOMAIN "$out")"
-out=$(run_auto $'2\n1\nnot-a-domain\n\ny\n')
+out=$(run_auto $'2\n1\nnot-a-domain\n\ny\n\n')
 check "a malformed domain is asked again; blank moves on" "ip" "$(field MODE "$out")"
 
 echo
 echo "── automatic: no address found means plain HTTP, not a failed install ─"
-out=$(run_auto $'2\n1\n\ny\n' 'public_ip() { :; }')
+out=$(run_auto $'2\n1\n\ny\n\n' 'public_ip() { :; }')
 check "no certificate without an address" "none" "$(field MODE "$out")"
 
 echo
 echo "── --auto asks the three questions and not the first ──────────────────"
-out=$(run_auto $'\n\n\n' 'INSTALL_MODE=auto')
+out=$(run_auto $'\n\n\n\n' 'INSTALL_MODE=auto')
 check "the mode from the flag"               "auto" "$(field INSTALL "$out")"
 check "the certificate question still asked" "ip"   "$(field MODE "$out")"
 check "nothing else asked"                   "SENTINEL," "$(field LEFT "$out")"
 
 echo
 echo "── junk at the first question is asked again ──────────────────────────"
-out=$(run_auto $'3\nmanual\n2\n\n\n\n')
+out=$(run_auto $'3\nmanual\n2\n\n\n\n\n')
 check "only 1 or 2 is accepted" "auto" "$(field INSTALL "$out")"
 
 printf '\n  %d passed, %d failed\n\n' "$pass" "$fail"

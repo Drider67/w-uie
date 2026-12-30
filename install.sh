@@ -31,7 +31,10 @@
 #   --no-ikev2         skip IKEv2 (strongSwan and its EAP plugins)
 #   --no-pptp          skip PPTP (pppd)
 #   --no-openconnect   skip OpenConnect (ocserv)
-#   --with-mieru-dns   build the optional Mieru and DNSTT engines
+#   --no-mieru-dns     skip building Mieru and DNSTT (built by default)
+#   --with-mieru-dns   build Mieru and DNSTT (the default; kept for scripts)
+#   --dnstt-domain <d> the domain delegated to this server for DNSTT (asked
+#                      when interactive; stored for new DNSTT interfaces)
 #   --no-proxy-cores   skip xray and sing-box (the proxy outbounds)
 #                      Every protocol installed stays off until a tunnel uses
 #                      it, and one skipped is installed by the panel when the
@@ -134,7 +137,10 @@ WANT_IKEV2=1
 WANT_PPTP=1
 WANT_OPENCONNECT=1
 WANT_PROXY=1
-WANT_MIERU_DNS=0
+WANT_MIERU_DNS=1
+# The domain delegated to this server for DNSTT, asked during install and
+# saved for new DNSTT interfaces. Blank when the operator has none yet.
+DNSTT_DOMAIN="${WUI_DNSTT_DOMAIN:-}"
 LOCAL_BIN=""
 FROM_SOURCE=0
 ACTION=install
@@ -236,6 +242,8 @@ while [[ "$LIB_ONLY" != 1 && $# -gt 0 ]]; do
     --no-pptp)     WANT_PPTP=0; shift ;;
     --no-openconnect) WANT_OPENCONNECT=0; shift ;;
     --with-mieru-dns) WANT_MIERU_DNS=1; shift ;;
+    --no-mieru-dns)   WANT_MIERU_DNS=0; shift ;;
+    --dnstt-domain)   DNSTT_DOMAIN="${2:?--dnstt-domain needs a domain}"; shift 2 ;;
     --no-proxy-cores) WANT_PROXY=0; shift ;;
     --port)        PANEL_PORT="${2:?--port needs a number}"; PORT_KNOWN=1; shift 2 ;;
     --sub-port)    SUB_PORT="${2:?--sub-port needs a number}"; SUB_KNOWN=1; shift 2 ;;
@@ -2233,8 +2241,8 @@ choose_install_mode() {
   qhead "How do you want to install?"
   opt 1 "Manual     — you choose the port, the URL path, the administrator, the database,"
   info "                  the certificate and what is installed"
-  opt 2 "Automatic  — three questions (database, domain, certificate); everything else is"
-  info "                  chosen and set up for you, and shown at the end (default)"
+  opt 2 "Automatic  — a few questions (database, domain, certificate, DNSTT); everything else"
+  info "                  is chosen and set up for you, and shown at the end (default)"
   local m
   while true; do
     ask m "Choose" "2"
@@ -2257,7 +2265,7 @@ choose_install_mode() {
 # sign in.
 configure_auto() {
   step "Automatic install"
-  info "three questions; the port, the URL path, the administrator and the rest are chosen for you"
+  info "a few questions; the port, the URL path, the administrator and the rest are chosen for you"
   info "and everything needed to sign in is shown at the end"
 
   ask_database
@@ -2313,6 +2321,9 @@ configure_auto() {
     fi
   fi
 
+  # The domain delegated to DNSTT, if there is one.
+  ask_dnstt
+
   # Everything else, as the manual defaults would have it.
   configure_defaults
 
@@ -2343,7 +2354,9 @@ read_back() {
   [[ "$WANT_PPTP" == 1 ]] && extras="$extras, PPTP"
   [[ "$WANT_OPENCONNECT" == 1 ]] && extras="$extras, OpenConnect"
   [[ "$WANT_PROXY" == 1 ]] && extras="$extras, xray and sing-box"
+  [[ "$WANT_MIERU_DNS" == 1 ]] && extras="$extras, Mieru and DNSTT"
   info "Installing     $extras (each off until a tunnel uses it)"
+  [[ -n "$DNSTT_DOMAIN" ]] && info "DNSTT domain    $DNSTT_DOMAIN"
   tty_out '\n'
 }
 
@@ -2494,6 +2507,8 @@ configure() {
 
   ask_protocols
 
+  ask_dnstt
+
   # ── read it back ──────────────────────────────────────────────────────────
   tty_out '\n'
   read_back
@@ -2510,7 +2525,7 @@ ask_protocols() {
   tty_out '\n'
   qhead "Protocols"
   info "  WireGuard always; besides it OpenVPN, AmneziaWG, L2TP/IPsec, IKEv2, PPTP,"
-  info "  OpenConnect, and xray with sing-box for the proxy outbounds. Each stays off"
+  info "  OpenConnect, xray with sing-box, and Mieru with DNSTT. Each stays off"
   info "  until a tunnel uses it."
   ask_yn "Install every protocol?" y && return 0
   if ask_yn "OpenVPN?" y; then WANT_OPENVPN=1; else WANT_OPENVPN=0; fi
@@ -2520,6 +2535,31 @@ ask_protocols() {
   if ask_yn "PPTP?" y; then WANT_PPTP=1; else WANT_PPTP=0; fi
   if ask_yn "OpenConnect (Cisco AnyConnect compatible)?" y; then WANT_OPENCONNECT=1; else WANT_OPENCONNECT=0; fi
   if ask_yn "xray and sing-box (proxy outbounds: VLESS, VMess, Trojan, Shadowsocks...)?" y; then WANT_PROXY=1; else WANT_PROXY=0; fi
+}
+
+# ask_dnstt asks the domain delegated to this server for DNSTT, a DNS tunnel.
+# The answer is stored under the data folder so a new DNSTT interface starts
+# with its domain filled in; left blank, nothing is stored.
+ask_dnstt() {
+  [[ "$WANT_MIERU_DNS" == 1 ]] || return 0
+  tty_out '\n'
+  qhead "DNSTT (DNS tunnel)"
+  info "  DNSTT needs a domain delegated to this server: an NS record for it"
+  info "  points at this server. A new DNSTT interface starts with this domain."
+  info "  Leave it blank to skip; it can be set later on the interface."
+  while true; do
+    ask DNSTT_DOMAIN "DNSTT domain (blank to skip)" "${DNSTT_DOMAIN:-}"
+    if [[ -z "$DNSTT_DOMAIN" ]]; then
+      break
+    fi
+    DNSTT_DOMAIN="$(printf '%s' "$DNSTT_DOMAIN" | tr 'A-Z' 'a-z')"
+    if [[ ! "$DNSTT_DOMAIN" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]]; then
+      warn "that does not look like a domain name"
+      DNSTT_DOMAIN=""
+      continue
+    fi
+    break
+  done
 }
 
 # Everything as it is. What read_existing could not find is left at what it
@@ -2555,6 +2595,12 @@ configure_defaults() {
     sqlite|postgres) ;;
     *) die "--db must be sqlite or postgres, not $DB_DRIVER" ;;
   esac
+  if [[ -n "$DNSTT_DOMAIN" ]]; then
+    DNSTT_DOMAIN="$(printf '%s' "$DNSTT_DOMAIN" | tr 'A-Z' 'a-z')"
+    if [[ ! "$DNSTT_DOMAIN" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]]; then
+      die "--dnstt-domain must be a domain name, not $DNSTT_DOMAIN"
+    fi
+  fi
   if [[ -n "$TLS_MODE" ]]; then
     : # --no-tls, or a mode already chosen
   elif [[ -n "$ACME_DOMAIN" ]]; then
@@ -3266,6 +3312,18 @@ create_user() {
   ok "$DATA_DIR (0750, owned by $SERVICE_USER)"
 }
 
+# write_dnstt_zone saves the DNSTT domain the operator gave, where the panel
+# reads it as the default for a new DNSTT interface. An update with none given
+# leaves the file as it was.
+write_dnstt_zone() {
+  [[ -n "$DNSTT_DOMAIN" ]] || return 0
+  install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 0750 "$DATA_DIR/dnstt"
+  printf '%s\n' "$DNSTT_DOMAIN" >"$DATA_DIR/dnstt/zone"
+  chown "$SERVICE_USER:$SERVICE_USER" "$DATA_DIR/dnstt/zone"
+  chmod 0640 "$DATA_DIR/dnstt/zone"
+  ok "DNSTT domain saved: $DNSTT_DOMAIN (point its NS record at this server)"
+}
+
 write_unit() {
   step "Installing the systemd unit"
 
@@ -3523,6 +3581,9 @@ summary() {
   part PPTP "$(state "$(have pppd && echo 'installed, off until used' || echo 'not installed')")"
   part OpenConnect "$(state "$(have ocserv && echo 'installed, off until used' || echo 'not installed')")"
   part xray "$(state "$(have xray && echo "${XRAY_VERSION#v}" || echo 'not installed')")"
+  part Mieru "$(state "$(have /usr/local/bin/wui-mita && echo installed, off until used || echo 'not installed')")"
+  part DNSTT "$(state "$(have /usr/local/bin/wui-dnstt-server && echo installed, off until used || echo 'not installed')")"
+  [[ -n "$DNSTT_DOMAIN" ]] && part 'DNSTT zone' "$G$DNSTT_DOMAIN$N — NS record must point at this server"
   part nftables "$(state "$(nft --version 2>/dev/null | awk '{print $2}')")"
   part forwarding "$(state "$([[ "$(sysctl -n net.ipv4.ip_forward)" == 1 ]] && echo on || echo off)")"
   if [[ "$LISTEN_ADDR" == 127.0.0.1 ]]; then
@@ -3577,6 +3638,7 @@ summary() {
     box Database: "SQLite ($DATA_DIR/wui.db)"
   fi
   box 'Access URL:' "$scheme://$host$port$shown_path" "$C$U"
+  [[ -n "$DNSTT_DOMAIN" ]] && box 'DNSTT domain:' "$DNSTT_DOMAIN (NS record -> $ip)"
   [[ -n "$API_TOKEN" ]] && box 'API Token:' "$API_TOKEN" "$M"
   printf '  %s═══════════════════════════════════════════%s\n' "$G" "$N"
   printf '  %s%s⚠ IMPORTANT: Save these credentials securely!%s\n' "$B" "$R" "$N"
@@ -3711,6 +3773,7 @@ if [[ "$WANT_MIERU_DNS" == 1 ]]; then install_mieru_dns; fi
 install_binary
 install_menu
 create_user
+write_dnstt_zone
 setup_database
 setup_tls
 write_unit

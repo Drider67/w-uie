@@ -552,9 +552,10 @@ func (s *Clients) buildAccount(client *model.Client, iface *model.Interface, nam
 		}
 		acc.Secret = key
 
-	case model.ProtocolMieru:
-		// A Mieru device signs in with its own username and password, the
-		// same shape as OpenVPN's credentials.
+	case model.ProtocolMieru, model.ProtocolDNSTT:
+		// A Mieru device -- and a DNSTT device, whose inner proxy is Mieru --
+		// signs in with its own username and password, the same shape as
+		// OpenVPN's credentials.
 		secret, err := ovpnconf.NewSecret(16)
 		if err != nil {
 			return nil, err

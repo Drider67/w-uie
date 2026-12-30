@@ -2905,5 +2905,8 @@
   "fw.openNow": "ufw 当前开放",
   "fw.inbounds": "入站端口（自动开放）",
   "fw.none": "无",
-  "protocol.mieru": "Mieru"
+  "protocol.mieru": "Mieru",
+  "protocol.dnstt": "DNSTT",
+  "interface.dnsttZone": "DNS 域名（区域）",
+  "interface.dnsttZoneHint": "通过 NS 记录委托给此服务器的域名。客户端通过此域名建立隧道。"
 }

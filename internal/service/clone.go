@@ -161,6 +161,9 @@ func cloneProxy(src *model.Interface, create *CreateInterfaceInput) {
 	case model.ProtocolMieru:
 		p := src.Mieru.V
 		create.Mieru = &p
+	case model.ProtocolDNSTT:
+		p := src.DNSTT.V
+		create.DNSTT = &p
 	case model.ProtocolMASQUE:
 		p := src.MASQUE.V
 		if p.TLS.CertMode == model.MasqueCertSelf || p.TLS.CertMode == "" {
