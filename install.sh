@@ -14,10 +14,10 @@
 #
 #   1) Manual     every choice is asked -- the port, the URL path, who signs
 #                 in, the database, the certificate, and which protocols
-#   2) Automatic  three questions -- the database, a domain, a certificate for
-#                 the address -- and everything else is chosen and set up, every
-#                 protocol installed, and shown at the end: the address, the
-#                 username and the password
+#   2) Automatic  a few questions -- the database, a domain, a certificate for
+#                 the address, the DNSTT domain -- and everything else is chosen
+#                 and set up, every protocol installed, and shown at the end:
+#                 the address, the username and the password
 #
 # Answer nothing and it uses the defaults below. Every answer can also be given
 # as a flag, which is what --yes needs to run unattended.
@@ -1048,23 +1048,59 @@ SINGBOX_VERSION="1.14.7"
 # The release of our rebuilt sing-box that SINGBOX_VERSION's assets live under.
 SINGBOX_RELEASE="singbox-v1.14.7-wui.1"
 
+# go_proxy prints a module download proxy that answers from this server. Each
+# one is tried with a short timeout: a blocked proxy is skipped instead of
+# leaving a build waiting on it for hours.
+go_proxy() {
+  local p
+  for p in https://goproxy.cn https://goproxy.io https://proxy.golang.org; do
+    if curl -fsS --connect-timeout 5 --max-time 10 "$p/golang.org/x/text/@v/list" >/dev/null 2>&1; then
+      printf '%s,direct' "$p"
+      return 0
+    fi
+  done
+  printf '%s' 'https://goproxy.cn,https://goproxy.io,https://proxy.golang.org,direct'
+}
+
 install_mieru_dns() (
-  set -e
   step "Building Mieru and DNSTT"
-  local tmp go repo rev name pkg
+  local tmp go repo rev name pkg src failed=0 goproxy
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
-  if have go && go_is_recent_enough; then go=$(command -v go); else go=$(amnezia_fetch_go "$tmp") || die 'Go download failed'; fi
+  if have go && go_is_recent_enough; then go=$(command -v go); else go=$(amnezia_fetch_go "$tmp") || { warn 'Go download failed; Mieru and DNSTT were not built'; return 0; }; fi
+  goproxy="$(go_proxy)"
   while read -r repo rev name pkg; do
-    mkdir "$tmp/$name-src"
-    curl -fsSL --retry 2 --max-time 180 "https://codeload.github.com/$repo/tar.gz/$rev" -o "$tmp/$name.tar.gz"
-    tar -xzf "$tmp/$name.tar.gz" --strip-components=1 -C "$tmp/$name-src"
-    (cd "$tmp/$name-src" && CGO_ENABLED=0 "$go" build -mod=readonly -trimpath -ldflags '-s -w' -o "$tmp/$name" "$pkg")
+    if [[ -x "/usr/local/bin/$name" ]]; then ok "$name already installed"; continue; fi
+    src="$tmp/$name-src"
+    mkdir -p "$src"
+    info "fetching $name source"
+    if ! curl -fsSL --connect-timeout 20 --retry 1 --max-time 150 "https://codeload.github.com/$repo/tar.gz/$rev" -o "$tmp/$name.tar.gz"; then
+      warn "could not fetch $name source; skipping it"
+      failed=$((failed + 1))
+      continue
+    fi
+    if ! tar -xzf "$tmp/$name.tar.gz" --strip-components=1 -C "$src"; then
+      warn "could not unpack $name source; skipping it"
+      failed=$((failed + 1))
+      continue
+    fi
+    info "building $name (up to 10 minutes)"
+    if (cd "$src" && CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY="$goproxy" GOFLAGS=-mod=mod timeout 600 "$go" build -trimpath -ldflags '-s -w' -o "$tmp/$name" "$pkg") >"$tmp/$name.log" 2>&1; then
+      install -m 0755 "$tmp/$name" "/usr/local/bin/$name" && ok "$name installed"
+    else
+      warn "$name did not build: $(tail -2 "$tmp/$name.log" | tr '\n' ' ')"
+      failed=$((failed + 1))
+    fi
   done <<'ENGINES'
 enfein/mieru adc9a97a613353578f06784b2cd61f3816e4cc69 wui-mita ./cmd/mita
 egg1234/dnstt 82fb0a6790d991ec74867cc2ca9b953e6bda4d13 wui-dnstt-server ./dnstt-server
 ENGINES
-  install -m 0755 "$tmp/wui-mita" "$tmp/wui-dnstt-server" /usr/local/bin/
+  if [[ "$failed" == 0 ]]; then
+    ok "Mieru and DNSTT engines ready"
+  else
+    warn "$failed engine(s) did not build; the panel installs without them and a re-run builds the missing ones"
+  fi
+  return 0
 )
 
 install_proxy_cores() {
@@ -1814,8 +1850,12 @@ build_from_tarball() {
   [[ -n "$root" && -f "$root/go.mod" ]] || die "the source archive does not look like this project"
 
   info "building (this takes a minute)…"
-  ( cd "$root" && CGO_ENABLED=0 GOFLAGS=-mod=mod go build -ldflags "-s -w" -o "$BIN_PATH" ./cmd/wui ) \
-    || die "build failed"
+  local goproxy
+  goproxy="$(go_proxy)"
+  if ! ( cd "$root" && CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY="$goproxy" GOFLAGS=-mod=mod timeout 900 go build -ldflags "-s -w" -o "$BIN_PATH" ./cmd/wui ) >"$work/build.log" 2>&1; then
+    tail -10 "$work/build.log" >&2
+    die "build failed"
+  fi
   chmod 0755 "$BIN_PATH"
   ok "built from source"
 }
@@ -2013,6 +2053,7 @@ read_existing() {
     v=$(sed -n 's/^WUI_SUB_PORT=//p' "$CONF_DIR/install-result.env" | head -1 | tr -d "'\"")
     [[ "$v" =~ ^[0-9]+$ ]] && { SUB_PORT="$v"; SUB_KNOWN=1; SUB_EXISTING=1; }
   fi
+  return 0
 }
 
 # ask_port VAR "question" [port it may not be] -- a free port the operator
