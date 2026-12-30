@@ -3305,6 +3305,7 @@ install_binary() {
 
 install_menu() {
   step "Installing the w-ui command"
+  install -d /usr/local/bin
 
   # Prefer the copy beside this installer. Someone running --from-source or
   # --local wants the script from their checkout, not whatever is on the branch.
@@ -3800,6 +3801,12 @@ printf '  %s%s · kernel %s · %s%s\n' "$D" "$OS_NAME" "$KERNEL" "$ARCH" "$N"
 configure
 
 install_base
+# The panel binary and the w-ui command go in before the optional engine
+# builds (Mieru/DNSTT), which can take minutes on a small server. A slow or
+# interrupted engine build then leaves a working panel and menu behind, and
+# 'w-ui' is already there.
+install_binary
+install_menu
 install_wireguard
 if [[ "$WANT_AMNEZIA" == 1 ]]; then install_amnezia; else info "AmneziaWG skipped (--no-amnezia)"; fi
 if [[ "$WANT_OPENVPN" == 1 ]]; then install_openvpn; else info "OpenVPN skipped (--no-openvpn)"; fi
@@ -3811,8 +3818,6 @@ if [[ "$WANT_PROXY" == 1 ]]; then install_proxy_cores; else info "xray and sing-
 enable_forwarding
 check_nftables
 if [[ "$WANT_MIERU_DNS" == 1 ]]; then install_mieru_dns; fi
-install_binary
-install_menu
 create_user
 write_dnstt_zone
 setup_database
