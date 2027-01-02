@@ -1084,8 +1084,8 @@ install_mieru_dns() (
       failed=$((failed + 1))
       continue
     fi
-    info "building $name (up to 10 minutes)"
-    if (cd "$src" && CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY="$goproxy" GOFLAGS=-mod=mod timeout 600 "$go" build -trimpath -ldflags '-s -w' -o "$tmp/$name" "$pkg") >"$tmp/$name.log" 2>&1; then
+    info "building $name (can take several minutes on 1 core)"
+    if (cd "$src" && CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY="$goproxy" GOFLAGS=-mod=mod GOGC=40 timeout 1800 "$go" build -p 1 -trimpath -ldflags '-s -w' -o "$tmp/$name" "$pkg") >"$tmp/$name.log" 2>&1; then
       install -m 0755 "$tmp/$name" "/usr/local/bin/$name" && ok "$name installed"
     else
       warn "$name did not build: $(tail -2 "$tmp/$name.log" | tr '\n' ' ')"
@@ -1849,12 +1849,23 @@ build_from_tarball() {
   root="$(find "$work" -maxdepth 1 -type d -name 'w-uie-*' | head -1)"
   [[ -n "$root" && -f "$root/go.mod" ]] || die "the source archive does not look like this project"
 
-  info "building (this takes a minute)…"
+  # The panel is one large Go program. On a 1-core server the build takes a
+  # few minutes and needs the better part of a gigabyte of memory; without
+  # swap it can be killed halfway with nothing printed. Say so up front.
+  local mem_kb swap_kb
+  mem_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+  swap_kb=$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+  if (( mem_kb + swap_kb < 1800000 )); then
+    warn "less than 1.8 GB of RAM and swap together; the build may stop for memory"
+    warn "if it stops, add swap and run the installer again:"
+    warn "  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile"
+  fi
+  info "building (a few minutes on a small server; log: /tmp/wui-build.log)…"
   local goproxy
   goproxy="$(go_proxy)"
-  if ! ( cd "$root" && CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY="$goproxy" GOFLAGS=-mod=mod timeout 900 go build -ldflags "-s -w" -o "$BIN_PATH" ./cmd/wui ) >"$work/build.log" 2>&1; then
-    tail -10 "$work/build.log" >&2
-    die "build failed"
+  if ! ( cd "$root" && CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY="$goproxy" GOFLAGS=-mod=mod GOGC=40 timeout 1800 go build -p 1 -ldflags "-s -w" -o "$BIN_PATH" ./cmd/wui ) >/tmp/wui-build.log 2>&1; then
+    tail -15 /tmp/wui-build.log >&2
+    die "build failed (full log: /tmp/wui-build.log)"
   fi
   chmod 0755 "$BIN_PATH"
   ok "built from source"
@@ -3256,9 +3267,11 @@ install_binary() {
       # Run from a checkout: build what is in front of us, which is what
       # somebody testing a change expects.
       have go || die "--from-source needs Go on PATH"
-      info "building (this takes a minute)…"
-      CGO_ENABLED=0 go build -ldflags "-s -w" -o "$BIN_PATH" ./cmd/wui \
-        || die "build failed"
+      info "building (a few minutes on a small server; log: /tmp/wui-build.log)…"
+      if ! ( CGO_ENABLED=0 GOTOOLCHAIN=local GOGC=40 timeout 1800 go build -p 1 -ldflags "-s -w" -o "$BIN_PATH" ./cmd/wui ) >/tmp/wui-build.log 2>&1; then
+        tail -15 /tmp/wui-build.log >&2
+        die "build failed (full log: /tmp/wui-build.log)"
+      fi
       chmod 0755 "$BIN_PATH"
       ok "built from source"
     else
@@ -3805,8 +3818,8 @@ install_base
 # builds (Mieru/DNSTT), which can take minutes on a small server. A slow or
 # interrupted engine build then leaves a working panel and menu behind, and
 # 'w-ui' is already there.
-install_binary
 install_menu
+install_binary
 install_wireguard
 if [[ "$WANT_AMNEZIA" == 1 ]]; then install_amnezia; else info "AmneziaWG skipped (--no-amnezia)"; fi
 if [[ "$WANT_OPENVPN" == 1 ]]; then install_openvpn; else info "OpenVPN skipped (--no-openvpn)"; fi
